@@ -1,0 +1,12 @@
+BrineVault adalah laboratorium fermentasi kuliner presisi untuk pembuat kimchi, sauerkraut, hot sauce, acar, dan kombucha.
+
+FITUR UTAMA (100% OFFLINE & BEBAS IKLAN):
+• Kalkulator Salinitas Brine Akurat: Mendukung brine rendam dan garam kering/mash, serta koreksi pengenceran.
+• Pengukur Rasio Kombucha 1F & 2F: Hitung persentase teh starter, gula, dan daun teh secara tepat.
+• Kurva Pengisian Toples & pH Interaktif: Periksa target keamanan <4.6 pH dan penurunan CO2.
+• Penjadwal Burp Adaptif & Widget: Pengingat pelepasan gas otomatis dan tombol burp 1-ketuk.
+
+BRINEVAULT PRO (OPSIONAL):
+• Pemeriksa AI Permukaan & pH Gemini.
+• Sinkronisasi Cloud Vault Multi-Perangkat.
+• Lembar Keamanan PDF yang Dapat Dicetak.

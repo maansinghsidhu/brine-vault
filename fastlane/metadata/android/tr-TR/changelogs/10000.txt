@@ -1,0 +1,1 @@
+İlk BrineVault sürümü: hassas batırma ve kuru ezme tuzluluk hesap makinesi, kombucha 1F/2F ölçekleyici, interaktif pH eğrisi, Glance widget'lı uyarlanabilir gaz alma hatırlatıcıları, CSV/JSON dışa aktarma ve isteğe bağlı Pro AI yüzey kontrolü & bulut senkronizasyonu.

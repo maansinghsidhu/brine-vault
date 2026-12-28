@@ -1,0 +1,1 @@
+Initial BrineVault release: precision submersion & dry-mash salinity calculator, kombucha 1F/2F scaler, interactive pH acidification curve, adaptive burp reminders with Glance widget, CSV/JSON export, and optional Pro AI surface check & cloud vault sync.

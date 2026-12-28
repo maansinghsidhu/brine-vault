@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_brine_jar_shortcut"
+        android:shortcutId="new_jar"
+        android:shortcutLongLabel="@string/shortcut_new_jar_long"
+        android:shortcutShortLabel="@string/shortcut_new_jar_short">
+        <intent
+            android:action="com.northfield.brinevault.SHORTCUT_NEW_JAR"
+            android:targetClass="com.northfield.brinevault.MainActivity"
+            android:targetPackage="com.northfield.brinevault" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_brine_calc_shortcut"
+        android:shortcutId="open_calculator"
+        android:shortcutLongLabel="@string/shortcut_calc_long"
+        android:shortcutShortLabel="@string/shortcut_calc_short">
+        <intent
+            android:action="com.northfield.brinevault.SHORTCUT_CALCULATOR"
+            android:targetClass="com.northfield.brinevault.MainActivity"
+            android:targetPackage="com.northfield.brinevault" />
+    </shortcut>
+</shortcuts>

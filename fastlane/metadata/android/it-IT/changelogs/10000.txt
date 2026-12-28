@@ -1,0 +1,1 @@
+Primo rilascio di BrineVault: calcolatore salinità immersione e macerazione, bilanciatore kombucha 1F/2F, curva di acidificazione pH interattiva, promemoria sfiati adattivi con widget Glance, esportazione CSV/JSON e opzione Pro per controllo AI superficie e sincronizzazione cloud.

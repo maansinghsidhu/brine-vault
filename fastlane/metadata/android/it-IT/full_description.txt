@@ -1,0 +1,13 @@
+BrineVault è un laboratorio di fermentazione culinaria di precisione per kimchi, crauti, salsa piccante lacto, cetrioli sottaceto, tepache e kombucha.
+
+CARATTERISTICHE PRINCIPALI (100% OFFLINE E SENZA ANNUNCI)
+• Calcolatore di salinità accurato: Supporta salamoia a immersione (massa vegetali + acqua) e salatura a secco / macerazione (solo massa vegetali), più correzioni di diluizione all'rabbocco.
+• Bilanciatore Kombucha 1F e 2F: Calcola percentuali esatte di tè starter, zucchero, tè sfuso e zucchero di innesco.
+• Grafico interattivo riempimento e curva pH: Trascina tra i giorni per verificare la soglia di sicurezza &lt;4.6 pH e il calo della CO2.
+• Gestione sfiati adattiva e widget: Promemoria WorkManager dai giorni 1–5 ai giorni 6–21+, con azioni rapide di sfiato completato.
+
+BRINEVAULT PRO (FACOLTATIVO)
+• Assistente AI superficie e strisce pH (Gemini 2.5 Flash).
+• Sincronizzazione Cloud Vault multi-dispositivo.
+• Fogli di sicurezza PDF stampabili.
+Senza annunci, senza login forzato, pronto offline.

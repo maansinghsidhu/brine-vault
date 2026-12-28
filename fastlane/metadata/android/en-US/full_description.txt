@@ -1,0 +1,15 @@
+BrineVault is a precision culinary fermentation lab built for kimchi, sauerkraut, lacto-hot sauce, pickles, tepache, and kombucha makers.
+
+CORE FEATURES (100% OFFLINE & AD-FREE)
+• Weight-Accurate Brine Salinity Calculator: Supports both submersion brine (produce + water mass) and dry-salting / pepper mash (produce mass only), plus equilibrium dilution corrections when topping up jars.
+• Kombucha 1F & 2F Ratio Scaler: Calculate exact starter tea percentages, sugar, loose tea, and bottle priming sugar.
+• Interactive Jar-Fill & pH Acidification Curve: Drag across fermentation days to verify the <4.6 pH safety threshold, <4.2 pH shelf-stable zone, and daily CO2 taper.
+• Adaptive Burp Scheduler & Home Widget: WorkManager reminders adjust automatically from active Days 1–5 to tapering Days 6–21+, with 1-tap Burp Done actions on notifications and the Jetpack Glance widget.
+• Preset Library & Exports: Built-in salinity presets plus RFC-4180 CSV log export and JSON backups.
+
+BRINEVAULT PRO (OPTIONAL)
+• Gemini AI Surface & pH Strip Assist: Visual kahm-vs-mold and pH-strip color reference checks (informational only).
+• Multi-Device Cloud Vault Sync: Optional Google sign-in backup across devices.
+• Printable PDF Safety Sheets: Export batch salinity & pH curve sheets.
+
+Zero ads, zero forced login, offline-ready.
