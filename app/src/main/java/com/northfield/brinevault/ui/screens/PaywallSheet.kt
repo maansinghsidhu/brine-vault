@@ -82,7 +82,10 @@ fun PaywallBottomSheet(
                     onClick = { onEvent(BrineUiEvent.RestorePurchases) },
                     modifier = Modifier.testTag("paywall_restore_btn"),
                 ) { Text(stringResource(R.string.paywall_restore_cta)) }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.testTag("paywall_close_btn"),
+                ) { Text(stringResource(R.string.common_close)) }
             }
             Spacer(modifier = Modifier.height(16.dp))
         }

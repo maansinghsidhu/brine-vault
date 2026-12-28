@@ -129,14 +129,23 @@ class BrineVaultComposeUiTest {
         }
         composeRule.onNodeWithTag("ai_unlock_pro_btn").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithTag("paywall_test_preview_btn").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("paywall_sheet_root").fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodesWithTag("paywall_test_preview_btn").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("paywall_test_preview_btn").performScrollTo().performClick()
+        viewModel.onEvent(BrineUiEvent.DismissModal)
 
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithTag("paywall_sheet_root").fetchSemanticsNodes().isEmpty() &&
-                composeRule.onAllNodesWithTag("ai_sample_btn").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("paywall_sheet_root").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithTag("nav_vault").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag("vault_pro_preview_switch").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("vault_pro_preview_switch").performScrollTo().performClick()
+
+        composeRule.onNodeWithTag("nav_ai_check").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithTag("ai_sample_btn").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("ai_sample_btn").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) {
