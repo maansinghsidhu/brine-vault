@@ -4,10 +4,12 @@ import android.app.Application
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -54,13 +56,23 @@ class BrineVaultComposeUiTest {
             }
         }
 
-        composeRule.onNodeWithTag("empty_create_jar_btn").assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("empty_create_jar_btn").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("empty_sample_jar_btn").performClick()
-        composeRule.waitForIdle()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("jar_card_0").fetchSemanticsNodes().isNotEmpty()
+        }
 
         composeRule.onNodeWithTag("nav_calculator").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("calc_veg_input").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("calc_veg_input").performTextReplacement("2000")
-        composeRule.onNodeWithText("50.0 g").assertIsDisplayed()
+        composeRule.onNodeWithTag("calc_salt_result")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertTextEquals("50.0 g")
     }
 
     @Test
@@ -76,13 +88,22 @@ class BrineVaultComposeUiTest {
         }
 
         composeRule.onNodeWithTag("nav_ai_check").performClick()
-        composeRule.onNodeWithTag("ai_unlock_pro_btn").assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("ai_unlock_pro_btn").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("ai_unlock_pro_btn").performClick()
-        composeRule.onNodeWithTag("paywall_test_preview_btn").performClick()
-        composeRule.waitForIdle()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("paywall_test_preview_btn").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("paywall_test_preview_btn").performScrollTo().performClick()
 
-        composeRule.onNodeWithTag("ai_sample_btn").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("ai_result_card").assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("ai_sample_btn").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("ai_sample_btn").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("ai_result_card").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("ai_result_card").performScrollTo().assertIsDisplayed()
     }
 }
