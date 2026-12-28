@@ -18,8 +18,9 @@ object CsvExportSanitizer {
 
     fun sanitizeCell(raw: String): String {
         val trimmedStart = raw.trimStart()
-        val needsPrefix = trimmedStart.isNotEmpty() && trimmedStart[0] in FORMULA_TRIGGERS ||
-            (raw.isNotEmpty() && raw[0] in FORMULA_TRIGGERS)
+        val hasTrimmedTrigger = trimmedStart.isNotEmpty() && trimmedStart[0] in FORMULA_TRIGGERS
+        val hasRawTrigger = raw.isNotEmpty() && raw[0] in FORMULA_TRIGGERS
+        val needsPrefix = hasTrimmedTrigger || hasRawTrigger
         val safeValue = if (needsPrefix) "'$raw" else raw
         val escaped = safeValue.replace("\"", "\"\"")
         return "\"$escaped\""

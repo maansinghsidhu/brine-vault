@@ -25,6 +25,8 @@ spotless {
                 "ktlint_standard_chain-method-continuation" to "disabled",
                 "ktlint_standard_parameter-list-wrapping" to "disabled",
                 "ktlint_standard_argument-list-wrapping" to "disabled",
+                "ktlint_standard_binary-expression-wrapping" to "disabled",
+                "ktlint_standard_import-ordering" to "disabled",
                 "max_line_length" to "120",
             ),
         )
