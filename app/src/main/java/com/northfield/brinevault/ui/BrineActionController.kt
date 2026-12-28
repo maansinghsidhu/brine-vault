@@ -11,7 +11,7 @@ import com.northfield.brinevault.billing.BillingManager
 import com.northfield.brinevault.cloud.FirebaseAiAssistant
 import com.northfield.brinevault.cloud.VaultCloudSyncRepository
 import com.northfield.brinevault.data.local.BrineFormulaEntity
-import com.northfield.brinevault.data.prefs.UserPreferencesStore
+import com.northfield.brinevault.data.prefs.PreferencesGateway
 import com.northfield.brinevault.data.repository.CreateJarRequest
 import com.northfield.brinevault.data.repository.FermentRepository
 import com.northfield.brinevault.data.repository.VaultBackupExporter
@@ -48,7 +48,7 @@ internal class BrineCoreDeps(
 )
 
 internal class BrineCloudDeps(
-    val prefsStore: UserPreferencesStore,
+    val prefsStore: PreferencesGateway,
     val billingManager: BillingManager,
     val aiAssistant: FirebaseAiAssistant,
     val cloudSync: VaultCloudSyncRepository,

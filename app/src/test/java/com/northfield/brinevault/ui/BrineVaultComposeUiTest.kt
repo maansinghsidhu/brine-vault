@@ -14,13 +14,45 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.northfield.brinevault.data.local.BrineVaultDatabase
+import com.northfield.brinevault.data.prefs.PreferencesGateway
+import com.northfield.brinevault.data.prefs.UserPrefsSnapshot
 import com.northfield.brinevault.ui.theme.BrineVaultTheme
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+
+private class InMemoryPreferencesGateway : PreferencesGateway {
+    private val state = MutableStateFlow(UserPrefsSnapshot())
+    override val prefsFlow: Flow<UserPrefsSnapshot> = state
+
+    override suspend fun getSnapshot(): UserPrefsSnapshot = state.value
+
+    override suspend fun setUseDynamicColor(enabled: Boolean) {
+        state.update { it.copy(useDynamicColor = enabled) }
+    }
+
+    override suspend fun setDebugProPreview(enabled: Boolean) {
+        state.update { it.copy(debugProPreview = enabled) }
+    }
+
+    override suspend fun setAmbientTempDefaultC(tempC: Double) {
+        state.update { it.copy(ambientTempDefaultC = tempC) }
+    }
+
+    override suspend fun setLastCloudSyncMillis(timestampMillis: Long) {
+        state.update { it.copy(lastCloudSyncMillis = timestampMillis) }
+    }
+
+    override suspend fun setSelectedMilestoneId(milestoneId: String) {
+        state.update { it.copy(selectedMilestoneId = milestoneId) }
+    }
+}
 
 @RunWith(RobolectricTestRunner::class)
 class BrineVaultComposeUiTest {
@@ -36,7 +68,11 @@ class BrineVaultComposeUiTest {
         db = Room.inMemoryDatabaseBuilder(app, BrineVaultDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        viewModel = BrineVaultViewModel(application = app, database = db)
+        viewModel = BrineVaultViewModel(
+            application = app,
+            database = db,
+            prefsStore = InMemoryPreferencesGateway(),
+        )
     }
 
     @After
@@ -57,9 +93,9 @@ class BrineVaultComposeUiTest {
         }
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("empty_create_jar_btn").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("empty_sample_jar_btn").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("empty_sample_jar_btn").performClick()
+        composeRule.onNodeWithTag("empty_sample_jar_btn").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("jar_card_0").fetchSemanticsNodes().isNotEmpty()
         }
@@ -91,7 +127,7 @@ class BrineVaultComposeUiTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("ai_unlock_pro_btn").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("ai_unlock_pro_btn").performClick()
+        composeRule.onNodeWithTag("ai_unlock_pro_btn").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("paywall_test_preview_btn").fetchSemanticsNodes().isNotEmpty()
         }

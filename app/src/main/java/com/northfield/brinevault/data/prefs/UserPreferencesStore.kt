@@ -25,7 +25,17 @@ data class UserPrefsSnapshot(
     val selectedMilestoneId: String = "all",
 )
 
-class UserPreferencesStore(private val context: Context) {
+interface PreferencesGateway {
+    val prefsFlow: Flow<UserPrefsSnapshot>
+    suspend fun getSnapshot(): UserPrefsSnapshot
+    suspend fun setUseDynamicColor(enabled: Boolean)
+    suspend fun setDebugProPreview(enabled: Boolean)
+    suspend fun setAmbientTempDefaultC(tempC: Double)
+    suspend fun setLastCloudSyncMillis(timestampMillis: Long)
+    suspend fun setSelectedMilestoneId(milestoneId: String)
+}
+
+class UserPreferencesStore(private val context: Context) : PreferencesGateway {
     private object Keys {
         val USE_DYNAMIC_COLOR = booleanPreferencesKey("use_dynamic_color")
         val DEBUG_PRO_PREVIEW = booleanPreferencesKey("debug_pro_preview")
@@ -34,7 +44,7 @@ class UserPreferencesStore(private val context: Context) {
         val SELECTED_MILESTONE_ID = stringPreferencesKey("selected_milestone_id")
     }
 
-    val prefsFlow: Flow<UserPrefsSnapshot> = context.brineDataStore.data.map { prefs ->
+    override val prefsFlow: Flow<UserPrefsSnapshot> = context.brineDataStore.data.map { prefs ->
         UserPrefsSnapshot(
             useDynamicColor = prefs[Keys.USE_DYNAMIC_COLOR] ?: false,
             debugProPreview = prefs[Keys.DEBUG_PRO_PREVIEW] ?: false,
@@ -44,35 +54,35 @@ class UserPreferencesStore(private val context: Context) {
         )
     }
 
-    suspend fun getSnapshot(): UserPrefsSnapshot = withContext(Dispatchers.IO) {
+    override suspend fun getSnapshot(): UserPrefsSnapshot = withContext(Dispatchers.IO) {
         prefsFlow.first()
     }
 
-    suspend fun setUseDynamicColor(enabled: Boolean) {
+    override suspend fun setUseDynamicColor(enabled: Boolean) {
         withContext(Dispatchers.IO) {
             context.brineDataStore.edit { it[Keys.USE_DYNAMIC_COLOR] = enabled }
         }
     }
 
-    suspend fun setDebugProPreview(enabled: Boolean) {
+    override suspend fun setDebugProPreview(enabled: Boolean) {
         withContext(Dispatchers.IO) {
             context.brineDataStore.edit { it[Keys.DEBUG_PRO_PREVIEW] = enabled }
         }
     }
 
-    suspend fun setAmbientTempDefaultC(tempC: Double) {
+    override suspend fun setAmbientTempDefaultC(tempC: Double) {
         withContext(Dispatchers.IO) {
             context.brineDataStore.edit { it[Keys.AMBIENT_TEMP_DEFAULT_C] = tempC.coerceIn(10.0, 35.0) }
         }
     }
 
-    suspend fun setLastCloudSyncMillis(timestampMillis: Long) {
+    override suspend fun setLastCloudSyncMillis(timestampMillis: Long) {
         withContext(Dispatchers.IO) {
             context.brineDataStore.edit { it[Keys.LAST_CLOUD_SYNC_MILLIS] = timestampMillis }
         }
     }
 
-    suspend fun setSelectedMilestoneId(milestoneId: String) {
+    override suspend fun setSelectedMilestoneId(milestoneId: String) {
         withContext(Dispatchers.IO) {
             context.brineDataStore.edit { it[Keys.SELECTED_MILESTONE_ID] = milestoneId }
         }

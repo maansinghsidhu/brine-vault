@@ -12,6 +12,7 @@ import com.northfield.brinevault.data.local.BrineFormulaEntity
 import com.northfield.brinevault.data.local.BrineVaultDatabase
 import com.northfield.brinevault.data.local.FermentJarEntity
 import com.northfield.brinevault.data.local.PhLogEntity
+import com.northfield.brinevault.data.prefs.PreferencesGateway
 import com.northfield.brinevault.data.prefs.UserPreferencesStore
 import com.northfield.brinevault.data.prefs.UserPrefsSnapshot
 import com.northfield.brinevault.data.repository.FermentRepository
@@ -30,7 +31,7 @@ import kotlinx.coroutines.launch
 class BrineVaultViewModel @JvmOverloads constructor(
     application: Application,
     private val database: BrineVaultDatabase = BrineVaultDatabase.getInstance(application),
-    private val prefsStore: UserPreferencesStore = UserPreferencesStore(application),
+    private val prefsStore: PreferencesGateway = UserPreferencesStore(application),
     private val billingManager: BillingManager = BillingManager(application),
     aiAssistant: FirebaseAiAssistant = FirebaseAiAssistant(application),
     private val cloudSync: VaultCloudSyncRepository = VaultCloudSyncRepository(application),
