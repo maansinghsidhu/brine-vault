@@ -9,6 +9,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.northfield.brinevault.BuildConfig
 import com.northfield.brinevault.R
 import com.northfield.brinevault.domain.PhSafetyMonitor
 import com.northfield.brinevault.ui.ActiveModal
@@ -98,7 +101,7 @@ fun VaultScreen(
             },
             onOpenPrivacy = {
                 val url = "https://maansinghsidhu.github.io/northfield-software-ltd/privacy-policy.html#brine-vault"
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
             },
         )
 
@@ -134,28 +137,31 @@ private fun ProMembershipCard(
             ) {
                 Text(stringResource(R.string.ai_unlock_cta))
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.vault_pro_preview_toggle),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ),
-                    modifier = Modifier.weight(1f),
-                )
-                Switch(
-                    checked = state.prefs.debugProPreview,
-                    onCheckedChange = { onEvent(BrineUiEvent.SetDebugProPreview(it)) },
-                    modifier = Modifier.testTag("vault_pro_preview_switch"),
-                )
+            if (BuildConfig.DEBUG) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.vault_pro_preview_toggle),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = state.prefs.debugProPreview,
+                        onCheckedChange = { onEvent(BrineUiEvent.SetDebugProPreview(it)) },
+                        modifier = Modifier.testTag("vault_pro_preview_switch"),
+                    )
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CloudSyncCard(
     state: BrineVaultUiState,
@@ -189,7 +195,10 @@ private fun CloudSyncCard(
                     ),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 if (state.cloudAuth.isSignedIn) {
                     OutlinedButton(onClick = { onEvent(BrineUiEvent.SignOutCloud) }) {
                         Text(stringResource(R.string.vault_cloud_sign_out))
@@ -288,6 +297,7 @@ private fun StrainMatrixCard() {
                     Text(
                         text = row.safePhTarget,
                         style = TabularMetricStyle.copy(color = MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.weight(0.8f),
                     )
                 }
             }

@@ -1,7 +1,7 @@
 # BrineVault Privacy Policy
 
 Effective Date: December 28, 2026  
-Developer: Northfield Software LTD (`support@northfieldsoftware.co.uk`)
+Developer: Northfield Software LTD (`maanindersinghsidhu@gmail.com`)
 
 ## 1. Local-First Storage
 BrineVault stores your fermentation jars, brine salinity formulas, burp logs, and pH readings locally on your device using Android Room and DataStore. You can use all core calculators, jar tracking, burp reminders, CSV/JSON export, and the home screen widget completely offline with zero account required.
@@ -15,4 +15,4 @@ BrineVault stores your fermentation jars, brine salinity formulas, burp logs, an
 - **Google Play Billing:** Subscriptions and lifetime unlocks are processed directly by Google Play; BrineVault never stores payment card details.
 
 ## 4. Data Deletion & Contact
-You can delete any jar locally, sign out at any time, or request cloud account deletion by emailing `support@northfieldsoftware.co.uk`.
+You can delete any jar locally, sign out at any time, or request cloud account deletion by emailing `maanindersinghsidhu@gmail.com`.

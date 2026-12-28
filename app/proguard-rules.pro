@@ -18,8 +18,12 @@
 }
 
 # Room Database Entities & DAOs
--keep class * extends androidx.room.RoomDatabase
--keep @androidx.room.Entity class *
+-keep class * extends androidx.room.RoomDatabase {
+    public <init>();
+    abstract *;
+}
+-keep @androidx.room.Entity class * { *; }
+-keep @androidx.room.Dao interface * { *; }
 -dontwarn androidx.room.paging.**
 
 # Google Play Billing Library v8
@@ -34,7 +38,16 @@
 -keep class com.google.firebase.firestore.** { *; }
 
 # Jetpack Glance Widgets & WorkManager
--keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver
--keep class * extends androidx.glance.appwidget.action.ActionCallback
--keep class * extends androidx.work.CoroutineWorker
+-keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver {
+    public <init>();
+}
+-keep class * extends androidx.glance.appwidget.action.ActionCallback {
+    public <init>();
+}
+-keep class * extends androidx.work.CoroutineWorker {
+    public <init>(...);
+}
+-keep class com.northfield.brinevault.notifications.BurpNotificationActionReceiver {
+    public <init>();
+}
 -keep class com.northfield.brinevault.notifications.** { *; }

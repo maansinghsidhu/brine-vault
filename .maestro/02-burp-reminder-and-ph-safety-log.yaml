@@ -1,0 +1,45 @@
+appId: com.northfield.brinevault
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "empty_sample_jar_btn"
+    timeout: 5000
+- tapOn:
+    id: "empty_sample_jar_btn"
+- extendedWaitUntil:
+    visible:
+      id: "jar_card_0"
+    timeout: 8000
+- tapOn:
+    id: "jar_burp_btn_0"
+- tapOn:
+    id: "jar_card_0"
+- extendedWaitUntil:
+    visible:
+      id: "jar_detail_sheet_root"
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: "jar_acidification_canvas"
+    direction: DOWN
+- assertVisible:
+    id: "jar_acidification_canvas"
+- scrollUntilVisible:
+    element:
+      id: "jar_detail_log_ph_btn"
+    direction: DOWN
+- tapOn:
+    id: "jar_detail_log_ph_btn"
+- extendedWaitUntil:
+    visible:
+      id: "ph_dialog_root"
+    timeout: 5000
+- tapOn:
+    id: "ph_save_btn"
+- extendedWaitUntil:
+    visible:
+      id: "jar_detail_sheet_root"
+    timeout: 5000
+- takeScreenshot: "flow02_ph_logged"

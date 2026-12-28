@@ -1,0 +1,56 @@
+appId: com.northfield.brinevault
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "nav_ai_check"
+- extendedWaitUntil:
+    visible:
+      id: "ai_unlock_pro_btn"
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: "ai_unlock_pro_btn"
+    direction: DOWN
+- tapOn:
+    id: "ai_unlock_pro_btn"
+- extendedWaitUntil:
+    visible:
+      id: "paywall_sheet_root"
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: "paywall_test_preview_btn"
+    direction: DOWN
+- tapOn:
+    id: "paywall_test_preview_btn"
+- extendedWaitUntil:
+    visible:
+      id: "ai_sample_btn"
+    timeout: 8000
+- scrollUntilVisible:
+    element:
+      id: "ai_sample_btn"
+    direction: DOWN
+- tapOn:
+    id: "ai_sample_btn"
+- extendedWaitUntil:
+    visible:
+      id: "ai_result_card"
+    timeout: 8000
+- scrollUntilVisible:
+    element:
+      id: "ai_result_card"
+    direction: DOWN
+- assertVisible:
+    id: "ai_result_card"
+- takeScreenshot: "flow03_ai_sample_check"
+- tapOn:
+    id: "nav_vault"
+- scrollUntilVisible:
+    element:
+      id: "vault_sync_btn"
+    direction: DOWN
+- tapOn:
+    id: "vault_sync_btn"
+- takeScreenshot: "flow03_vault_sync"

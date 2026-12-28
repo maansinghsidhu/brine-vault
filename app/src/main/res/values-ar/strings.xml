@@ -20,7 +20,7 @@
     <string name="jars_filtered_empty_title">لا توجد مرطبانت تطابق هذه المرحلة</string>
     <string name="jars_filtered_empty_body">قم بتغيير مرشح المراحل أو ابدأ دفعة جديدة من الحاسبة.</string>
     <string name="jar_day_label">اليوم %d</string>
-    <string name="jar_salinity_badge">%%1$.1f ملح</string>
+    <string name="jar_salinity_badge">%1$.1f%% ملح</string>
     <string name="jar_ph_badge">pH %1$.2f</string>
     <string name="jar_ph_pending">pH —</string>
     <string name="jar_burp_now">تنفيس الآن</string>

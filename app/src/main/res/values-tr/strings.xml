@@ -20,7 +20,7 @@
     <string name="jars_filtered_empty_title">Bu aşamaya uyan kavanoz yok</string>
     <string name="jars_filtered_empty_body">Aşama filtresini değiştirin veya Hesap Makinesi\'nden yeni bir parti başlatın.</string>
     <string name="jar_day_label">%d. Gün</string>
-    <string name="jar_salinity_badge">%%1$.1f tuz</string>
+    <string name="jar_salinity_badge">%1$.1f%% tuz</string>
     <string name="jar_ph_badge">pH %1$.2f</string>
     <string name="jar_ph_pending">pH —</string>
     <string name="jar_burp_now">Şimdi Gaz Al</string>

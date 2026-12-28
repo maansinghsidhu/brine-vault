@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import com.northfield.brinevault.BuildConfig
 import com.northfield.brinevault.R
 import com.northfield.brinevault.billing.BillingUiState
 import com.northfield.brinevault.billing.ProPlan
@@ -72,10 +73,12 @@ fun PaywallBottomSheet(
                 onClick = { activity?.let { onEvent(BrineUiEvent.PurchaseSelectedPlan(it)) } },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.paywall_subscribe_cta)) }
-            OutlinedButton(
-                onClick = { onEvent(BrineUiEvent.SetDebugProPreview(true)) },
-                modifier = Modifier.fillMaxWidth().testTag("paywall_test_preview_btn"),
-            ) { Text(stringResource(R.string.paywall_test_preview_cta)) }
+            if (BuildConfig.DEBUG) {
+                OutlinedButton(
+                    onClick = { onEvent(BrineUiEvent.SetDebugProPreview(true)) },
+                    modifier = Modifier.fillMaxWidth().testTag("paywall_test_preview_btn"),
+                ) { Text(stringResource(R.string.paywall_test_preview_cta)) }
+            }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(
                     onClick = { onEvent(BrineUiEvent.RestorePurchases) },
@@ -148,7 +151,7 @@ private fun PlanOptionCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(text = label, style = MaterialTheme.typography.titleMedium)
                 Text(
                     text = price,
