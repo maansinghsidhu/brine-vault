@@ -50,6 +50,7 @@ import com.northfield.brinevault.ui.screens.NewJarBottomSheet
 import com.northfield.brinevault.ui.screens.PaywallBottomSheet
 import com.northfield.brinevault.ui.screens.VaultScreen
 import com.northfield.brinevault.ui.theme.TabularMetricStyle
+import java.io.File
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -57,37 +58,8 @@ fun BrineVaultApp(
     state: BrineVaultUiState,
     onEvent: (BrineUiEvent) -> Unit,
 ) {
-    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
-
-    LaunchedEffect(state.snackbarMessage) {
-        val msg = state.snackbarMessage
-        if (msg != null) {
-            snackbarHostState.showSnackbar(msg)
-            onEvent(BrineUiEvent.ClearSnackbar)
-        }
-    }
-
-    LaunchedEffect(state.pendingShareFile) {
-        val pending = state.pendingShareFile
-        if (pending != null) {
-            val (file, mime) = pending
-            runCatching {
-                val uri = FileProvider.getUriForFile(
-                    context,
-                    "${context.packageName}.fileprovider",
-                    file,
-                )
-                val share = Intent(Intent.ACTION_SEND).apply {
-                    type = mime
-                    putExtra(Intent.EXTRA_STREAM, uri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                context.startActivity(Intent.createChooser(share, file.name))
-            }
-            onEvent(BrineUiEvent.ClearPendingShare)
-        }
-    }
+    BrineFeedbackEffects(state, snackbarHostState, onEvent)
 
     Scaffold(
         modifier = Modifier
@@ -108,11 +80,7 @@ fun BrineVaultApp(
             )
         },
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
+        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             when (state.destination) {
                 BrineDestination.JARS -> JarsScreen(state = state, onEvent = onEvent)
                 BrineDestination.CALCULATOR -> CalculatorScreen(draft = state.calculator, onEvent = onEvent)
@@ -126,6 +94,46 @@ fun BrineVaultApp(
         }
     }
 
+    BrineModalHost(state = state, onEvent = onEvent)
+}
+
+@Composable
+private fun BrineFeedbackEffects(
+    state: BrineVaultUiState,
+    snackbarHostState: SnackbarHostState,
+    onEvent: (BrineUiEvent) -> Unit,
+) {
+    val context = LocalContext.current
+    LaunchedEffect(state.snackbarMessage) {
+        val msg = state.snackbarMessage
+        if (msg != null) {
+            snackbarHostState.showSnackbar(msg)
+            onEvent(BrineUiEvent.ClearSnackbar)
+        }
+    }
+    LaunchedEffect(state.pendingShareFile) {
+        val pending: Pair<File, String>? = state.pendingShareFile
+        if (pending != null) {
+            val (file, mime) = pending
+            runCatching {
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                val share = Intent(Intent.ACTION_SEND).apply {
+                    type = mime
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(share, file.name))
+            }
+            onEvent(BrineUiEvent.ClearPendingShare)
+        }
+    }
+}
+
+@Composable
+private fun BrineModalHost(
+    state: BrineVaultUiState,
+    onEvent: (BrineUiEvent) -> Unit,
+) {
     when (state.activeModal) {
         ActiveModal.NEW_JAR -> NewJarBottomSheet(
             defaultAmbientTempC = state.prefs.ambientTempDefaultC,
@@ -140,10 +148,9 @@ fun BrineVaultApp(
         ActiveModal.JAR_DETAIL -> {
             val jar = state.jars.firstOrNull { it.id == state.activeJarDetailId }
             if (jar != null) {
-                val logs = state.allPhLogs.filter { it.jarId == jar.id }
                 JarDetailBottomSheet(
                     jar = jar,
-                    phLogs = logs,
+                    phLogs = state.allPhLogs.filter { it.jarId == jar.id },
                     onEvent = onEvent,
                     onDismiss = { onEvent(BrineUiEvent.DismissModal) },
                 )
@@ -168,16 +175,12 @@ private fun BrineTopHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
-            )
+            Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
             Text(
                 text = stringResource(R.string.top_active_jars_badge, activeCount),
                 style = TabularMetricStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
             )
         }
-
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
@@ -194,9 +197,7 @@ private fun BrineTopHeader(
                     .testTag("top_pro_chip"),
             ) {
                 Text(
-                    text = stringResource(
-                        if (isProActive) R.string.top_pro_active else R.string.top_upgrade_pro,
-                    ),
+                    text = stringResource(if (isProActive) R.string.top_pro_active else R.string.top_upgrade_pro),
                     style = MaterialTheme.typography.labelLarge.copy(
                         color = if (isProActive) {
                             MaterialTheme.colorScheme.onPrimaryContainer

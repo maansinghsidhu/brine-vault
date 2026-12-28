@@ -10,8 +10,10 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.WriteBatch
 import com.northfield.brinevault.BuildConfig
 import com.northfield.brinevault.data.local.BrineFormulaEntity
 import com.northfield.brinevault.data.local.FermentJarEntity
@@ -94,7 +96,7 @@ class VaultCloudSyncRepository(context: Context) {
                 auth.signInWithCredential(firebaseCred).await()
                 currentAuthState().copy(syncStatusMessage = "Signed in to BrineVault Cloud.")
             } else {
-                throw IllegalStateException("Unsupported credential type returned.")
+                error("Unsupported credential type returned.")
             }
         }
     }
@@ -122,89 +124,8 @@ class VaultCloudSyncRepository(context: Context) {
         return@withContext runCatching {
             val userRoot = db.collection("users").document(uid)
             val batch = db.batch()
-
-            jars.forEach { jar ->
-                val docRef = userRoot
-                    .collection("records")
-                    .document("ferment_jars")
-                    .collection("items")
-                    .document(jar.id)
-                batch.set(
-                    docRef,
-                    mapOf(
-                        "id" to jar.id,
-                        "name" to jar.name,
-                        "fermentType" to jar.fermentType,
-                        "method" to jar.method,
-                        "vegWeightGrams" to jar.vegWeightGrams,
-                        "waterWeightGrams" to jar.waterWeightGrams,
-                        "saltGrams" to jar.saltGrams,
-                        "targetSalinityPercent" to jar.targetSalinityPercent,
-                        "ambientTempC" to jar.ambientTempC,
-                        "startedAtMillis" to jar.startedAtMillis,
-                        "targetDays" to jar.targetDays,
-                        "currentPh" to jar.currentPh,
-                        "lastBurpedAtMillis" to jar.lastBurpedAtMillis,
-                        "nextBurpDueAtMillis" to jar.nextBurpDueAtMillis,
-                        "burpCount" to jar.burpCount,
-                        "isArchived" to jar.isArchived,
-                        "updatedAtMillis" to jar.updatedAtMillis,
-                    ),
-                    SetOptions.merge(),
-                )
-            }
-
-            formulas.filter { !it.isPreset }.forEach { formula ->
-                val docRef = userRoot
-                    .collection("records")
-                    .document("brine_formulas")
-                    .collection("items")
-                    .document(formula.id)
-                batch.set(
-                    docRef,
-                    mapOf(
-                        "id" to formula.id,
-                        "title" to formula.title,
-                        "fermentType" to formula.fermentType,
-                        "method" to formula.method,
-                        "defaultSalinityPercent" to formula.defaultSalinityPercent,
-                        "defaultDays" to formula.defaultDays,
-                        "tempRangeC" to formula.tempRangeC,
-                        "notes" to formula.notes,
-                    ),
-                    SetOptions.merge(),
-                )
-            }
-
-            phLogs.take(100).forEach { log ->
-                val docRef = userRoot
-                    .collection("records")
-                    .document("ph_check_logs")
-                    .collection("items")
-                    .document(log.id)
-                batch.set(
-                    docRef,
-                    mapOf(
-                        "id" to log.id,
-                        "jarId" to log.jarId,
-                        "dayNumber" to log.dayNumber,
-                        "phValue" to log.phValue,
-                        "notes" to log.notes,
-                        "recordedAtMillis" to log.recordedAtMillis,
-                    ),
-                    SetOptions.merge(),
-                )
-            }
-
-            val prefsRef = userRoot.collection("preferences").document("app")
-            batch.set(
-                prefsRef,
-                mapOf(
-                    "ambientTempDefaultC" to ambientTempDefaultC,
-                    "updatedAtMillis" to System.currentTimeMillis(),
-                ),
-                SetOptions.merge(),
-            )
+            stageJarWrites(batch, db, uid, jars)
+            stageAuxWrites(batch, db, uid, formulas, phLogs, ambientTempDefaultC)
             batch.commit().await()
 
             val snap = userRoot
@@ -214,34 +135,114 @@ class VaultCloudSyncRepository(context: Context) {
                 .get()
                 .await()
             val localById = jars.associateBy { it.id }
-            snap.documents.mapNotNull { doc ->
-                val id = doc.getString("id") ?: return@mapNotNull null
-                val remoteUpdated = doc.getLong("updatedAtMillis") ?: 0L
-                val local = localById[id]
-                if (local != null && local.updatedAtMillis >= remoteUpdated) {
-                    null
-                } else {
-                    FermentJarEntity(
-                        id = id,
-                        name = doc.getString("name") ?: "Ferment Jar",
-                        fermentType = doc.getString("fermentType") ?: "KIMCHI",
-                        method = doc.getString("method") ?: "DRY_MASH",
-                        vegWeightGrams = doc.getDouble("vegWeightGrams") ?: 500.0,
-                        waterWeightGrams = doc.getDouble("waterWeightGrams") ?: 0.0,
-                        saltGrams = doc.getDouble("saltGrams") ?: 12.5,
-                        targetSalinityPercent = doc.getDouble("targetSalinityPercent") ?: 2.5,
-                        ambientTempC = doc.getDouble("ambientTempC") ?: 21.0,
-                        startedAtMillis = doc.getLong("startedAtMillis") ?: System.currentTimeMillis(),
-                        targetDays = (doc.getLong("targetDays") ?: 7L).toInt(),
-                        currentPh = doc.getDouble("currentPh"),
-                        lastBurpedAtMillis = doc.getLong("lastBurpedAtMillis"),
-                        nextBurpDueAtMillis = doc.getLong("nextBurpDueAtMillis") ?: System.currentTimeMillis(),
-                        burpCount = (doc.getLong("burpCount") ?: 0L).toInt(),
-                        isArchived = doc.getBoolean("isArchived") ?: false,
-                        updatedAtMillis = remoteUpdated,
-                    )
-                }
-            }
+            snap.documents.mapNotNull { doc -> docToRemoteJarIfNewer(doc, localById) }
         }
     }
+
+    private fun stageJarWrites(
+        batch: WriteBatch,
+        db: FirebaseFirestore,
+        uid: String,
+        jars: List<FermentJarEntity>,
+    ) {
+        val itemsCol = db.collection("users").document(uid)
+            .collection("records").document("ferment_jars").collection("items")
+        jars.forEach { jar ->
+            batch.set(itemsCol.document(jar.id), jarToMap(jar), SetOptions.merge())
+        }
+    }
+
+    private fun stageAuxWrites(
+        batch: WriteBatch,
+        db: FirebaseFirestore,
+        uid: String,
+        formulas: List<BrineFormulaEntity>,
+        phLogs: List<PhLogEntity>,
+        ambientTempDefaultC: Double,
+    ) {
+        val userRoot = db.collection("users").document(uid)
+        val formulaCol = userRoot.collection("records").document("brine_formulas").collection("items")
+        formulas.filter { !it.isPreset }.forEach { formula ->
+            batch.set(formulaCol.document(formula.id), formulaToMap(formula), SetOptions.merge())
+        }
+        val phCol = userRoot.collection("records").document("ph_check_logs").collection("items")
+        phLogs.take(100).forEach { log ->
+            batch.set(phCol.document(log.id), phLogToMap(log), SetOptions.merge())
+        }
+        val prefsRef = userRoot.collection("preferences").document("app")
+        batch.set(
+            prefsRef,
+            mapOf("ambientTempDefaultC" to ambientTempDefaultC, "updatedAtMillis" to System.currentTimeMillis()),
+            SetOptions.merge(),
+        )
+    }
+
+    private fun docToRemoteJarIfNewer(
+        doc: DocumentSnapshot,
+        localById: Map<String, FermentJarEntity>,
+    ): FermentJarEntity? {
+        val id = doc.getString("id") ?: return null
+        val remoteUpdated = doc.getLong("updatedAtMillis") ?: 0L
+        val local = localById[id]
+        if (local != null && local.updatedAtMillis >= remoteUpdated) return null
+        return FermentJarEntity(
+            id = id,
+            name = doc.getString("name") ?: "Ferment Jar",
+            fermentType = doc.getString("fermentType") ?: "KIMCHI",
+            method = doc.getString("method") ?: "DRY_MASH",
+            vegWeightGrams = doc.getDouble("vegWeightGrams") ?: 500.0,
+            waterWeightGrams = doc.getDouble("waterWeightGrams") ?: 0.0,
+            saltGrams = doc.getDouble("saltGrams") ?: 12.5,
+            targetSalinityPercent = doc.getDouble("targetSalinityPercent") ?: 2.5,
+            ambientTempC = doc.getDouble("ambientTempC") ?: 21.0,
+            startedAtMillis = doc.getLong("startedAtMillis") ?: System.currentTimeMillis(),
+            targetDays = (doc.getLong("targetDays") ?: 7L).toInt(),
+            currentPh = doc.getDouble("currentPh"),
+            lastBurpedAtMillis = doc.getLong("lastBurpedAtMillis"),
+            nextBurpDueAtMillis = doc.getLong("nextBurpDueAtMillis") ?: System.currentTimeMillis(),
+            burpCount = (doc.getLong("burpCount") ?: 0L).toInt(),
+            isArchived = doc.getBoolean("isArchived") ?: false,
+            updatedAtMillis = remoteUpdated,
+        )
+    }
 }
+
+private fun jarToMap(jar: FermentJarEntity): Map<String, Any?> = mapOf(
+    "id" to jar.id,
+    "name" to jar.name,
+    "fermentType" to jar.fermentType,
+    "method" to jar.method,
+    "vegWeightGrams" to jar.vegWeightGrams,
+    "waterWeightGrams" to jar.waterWeightGrams,
+    "saltGrams" to jar.saltGrams,
+    "targetSalinityPercent" to jar.targetSalinityPercent,
+    "ambientTempC" to jar.ambientTempC,
+    "startedAtMillis" to jar.startedAtMillis,
+    "targetDays" to jar.targetDays,
+    "currentPh" to jar.currentPh,
+    "lastBurpedAtMillis" to jar.lastBurpedAtMillis,
+    "nextBurpDueAtMillis" to jar.nextBurpDueAtMillis,
+    "burpCount" to jar.burpCount,
+    "isArchived" to jar.isArchived,
+    "updatedAtMillis" to jar.updatedAtMillis,
+)
+
+private fun formulaToMap(formula: BrineFormulaEntity): Map<String, Any?> = mapOf(
+    "id" to formula.id,
+    "title" to formula.title,
+    "fermentType" to formula.fermentType,
+    "method" to formula.method,
+    "defaultSalinityPercent" to formula.defaultSalinityPercent,
+    "defaultDays" to formula.defaultDays,
+    "tempRangeC" to formula.tempRangeC,
+    "notes" to formula.notes,
+)
+
+private fun phLogToMap(log: PhLogEntity): Map<String, Any?> = mapOf(
+    "id" to log.id,
+    "jarId" to log.jarId,
+    "dayNumber" to log.dayNumber,
+    "phValue" to log.phValue,
+    "notes" to log.notes,
+    "recordedAtMillis" to log.recordedAtMillis,
+)

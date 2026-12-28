@@ -16,6 +16,7 @@ import androidx.work.WorkerParameters
 import com.northfield.brinevault.MainActivity
 import com.northfield.brinevault.R
 import com.northfield.brinevault.data.local.BrineVaultDatabase
+import com.northfield.brinevault.data.local.FermentJarEntity
 import com.northfield.brinevault.domain.BurpScheduleEngine
 
 class BurpReminderWorker(
@@ -26,18 +27,25 @@ class BurpReminderWorker(
     override suspend fun doWork(): Result {
         val jarId = inputData.getString(KEY_JAR_ID) ?: return Result.failure()
         val db = BrineVaultDatabase.getInstance(applicationContext)
-        val jar = db.fermentJarDao().getJarById(jarId) ?: return Result.success()
-        if (jar.isArchived) return Result.success()
+        val jar = db.fermentJarDao().getJarById(jarId)
+        if (jar != null && !jar.isArchived && hasNotificationPermission()) {
+            ensureChannel(applicationContext)
+            postBurpNotification(jar)
+        }
+        return Result.success()
+    }
 
-        ensureChannel(applicationContext)
+    private fun hasNotificationPermission(): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
+            ContextCompat.checkSelfPermission(
                 applicationContext,
                 Manifest.permission.POST_NOTIFICATIONS,
             ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) return Result.success()
+        } else {
+            true
         }
 
+    private fun postBurpNotification(jar: FermentJarEntity) {
         val day = BurpScheduleEngine.dayNumber(jar.startedAtMillis, System.currentTimeMillis())
         val openIntent = Intent(applicationContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -49,7 +57,6 @@ class BurpReminderWorker(
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-
         val burpDoneIntent = Intent(applicationContext, BurpNotificationActionReceiver::class.java).apply {
             action = ACTION_BURP_DONE
             putExtra(KEY_JAR_ID, jar.id)
@@ -60,16 +67,11 @@ class BurpReminderWorker(
             burpDoneIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_brine_jar_shortcut)
             .setContentTitle(applicationContext.getString(R.string.notif_burp_title, jar.name))
             .setContentText(
-                applicationContext.getString(
-                    R.string.notif_burp_body,
-                    day,
-                    jar.targetSalinityPercent,
-                ),
+                applicationContext.getString(R.string.notif_burp_body, day, jar.targetSalinityPercent),
             )
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(openPending)
@@ -84,7 +86,6 @@ class BurpReminderWorker(
         runCatching {
             NotificationManagerCompat.from(applicationContext).notify(jar.id.hashCode(), notification)
         }
-        return Result.success()
     }
 
     companion object {
@@ -96,8 +97,7 @@ class BurpReminderWorker(
         fun ensureChannel(context: Context) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
-            val existing = manager.getNotificationChannel(CHANNEL_ID)
-            if (existing == null) {
+            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
                     context.getString(R.string.notif_channel_burp),

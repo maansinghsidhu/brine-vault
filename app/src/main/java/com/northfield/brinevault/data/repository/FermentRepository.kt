@@ -1,25 +1,31 @@
 package com.northfield.brinevault.data.repository
 
-import android.content.Context
-import com.northfield.brinevault.data.export.BatchPdfExporter
 import com.northfield.brinevault.data.local.BrineFormulaEntity
 import com.northfield.brinevault.data.local.BrineVaultDatabase
 import com.northfield.brinevault.data.local.BurpEventEntity
 import com.northfield.brinevault.data.local.FermentJarEntity
 import com.northfield.brinevault.data.local.PhLogEntity
 import com.northfield.brinevault.domain.BurpScheduleEngine
-import com.northfield.brinevault.domain.CsvExportSanitizer
 import com.northfield.brinevault.domain.ExportJarRecord
 import com.northfield.brinevault.domain.FermentType
 import com.northfield.brinevault.domain.SalinityCalculator
 import com.northfield.brinevault.domain.SaltingMethod
 import kotlinx.coroutines.flow.Flow
-import java.io.File
 import java.util.UUID
 
+data class CreateJarRequest(
+    val name: String,
+    val fermentType: FermentType,
+    val method: SaltingMethod,
+    val vegWeightGrams: Double,
+    val waterWeightGrams: Double,
+    val targetSalinityPercent: Double,
+    val ambientTempC: Double,
+    val targetDays: Int,
+)
+
 class FermentRepository(
-    private val context: Context,
-    private val database: BrineVaultDatabase,
+    database: BrineVaultDatabase,
     private val onScheduleBurp: (jarId: String, nextDueMillis: Long) -> Unit = { _, _ -> },
     private val onCancelBurp: (jarId: String) -> Unit = {},
     private val onWidgetRefresh: () -> Unit = {},
@@ -97,39 +103,32 @@ class FermentRepository(
     }
 
     suspend fun createJar(
-        name: String,
-        fermentType: FermentType,
-        method: SaltingMethod,
-        vegWeightGrams: Double,
-        waterWeightGrams: Double,
-        targetSalinityPercent: Double,
-        ambientTempC: Double,
-        targetDays: Int,
+        request: CreateJarRequest,
         nowMillis: Long = System.currentTimeMillis(),
     ): FermentJarEntity {
         val calc = SalinityCalculator.calculate(
-            method = method,
-            vegWeightGrams = vegWeightGrams,
-            waterWeightGrams = waterWeightGrams,
-            targetSalinityPercent = targetSalinityPercent,
+            method = request.method,
+            vegWeightGrams = request.vegWeightGrams,
+            waterWeightGrams = request.waterWeightGrams,
+            targetSalinityPercent = request.targetSalinityPercent,
         )
         val nextBurp = BurpScheduleEngine.computeNextBurpDueAtMillis(
             startedAtMillis = nowMillis,
             burpAtMillis = nowMillis,
-            ambientTempC = ambientTempC,
+            ambientTempC = request.ambientTempC,
         )
         val entity = FermentJarEntity(
             id = UUID.randomUUID().toString(),
-            name = name.trim().ifBlank { fermentType.displayName },
-            fermentType = fermentType.name,
-            method = method.name,
+            name = request.name.trim().ifBlank { request.fermentType.displayName },
+            fermentType = request.fermentType.name,
+            method = request.method.name,
             vegWeightGrams = calc.vegWeightGrams,
             waterWeightGrams = calc.waterWeightGrams,
             saltGrams = calc.saltGrams,
             targetSalinityPercent = calc.targetSalinityPercent,
-            ambientTempC = ambientTempC,
+            ambientTempC = request.ambientTempC,
             startedAtMillis = nowMillis,
-            targetDays = targetDays.coerceIn(2, 90),
+            targetDays = request.targetDays.coerceIn(2, 90),
             currentPh = null,
             lastBurpedAtMillis = null,
             nextBurpDueAtMillis = nextBurp,
@@ -251,64 +250,6 @@ class FermentRepository(
         jarDao.deleteJar(jarId)
         onCancelBurp(jarId)
         onWidgetRefresh()
-    }
-
-    suspend fun buildCsvExportFile(): File {
-        val jars = jarDao.getAllJarsOnce().map { it.toExportRecord() }
-        val csv = CsvExportSanitizer.buildCsvLog(jars)
-        val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-        val file = File(dir, "BrineVault_Ferments.csv")
-        file.writeText(csv, Charsets.UTF_8)
-        return file
-    }
-
-    suspend fun buildJsonBackupFile(nowMillis: Long = System.currentTimeMillis()): File {
-        val jars = jarDao.getAllJarsOnce().map { it.toExportRecord() }
-        val json = CsvExportSanitizer.encodeBackupJson(jars, nowMillis)
-        val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-        val file = File(dir, "BrineVault_Backup.json")
-        file.writeText(json, Charsets.UTF_8)
-        return file
-    }
-
-    suspend fun importBackupBytes(rawBytes: ByteArray, nowMillis: Long = System.currentTimeMillis()): Result<Int> {
-        val decoded = CsvExportSanitizer.decodeBackupJson(rawBytes)
-        return decoded.map { bundle ->
-            val entities = bundle.jars.map { rec ->
-                FermentJarEntity(
-                    id = rec.id,
-                    name = rec.name,
-                    fermentType = rec.fermentType,
-                    method = rec.method,
-                    vegWeightGrams = rec.vegWeightGrams,
-                    waterWeightGrams = rec.waterWeightGrams,
-                    saltGrams = rec.saltGrams,
-                    targetSalinityPercent = rec.targetSalinityPercent,
-                    ambientTempC = rec.ambientTempC,
-                    startedAtMillis = rec.startedAtMillis,
-                    targetDays = rec.targetDays,
-                    currentPh = rec.currentPh,
-                    lastBurpedAtMillis = null,
-                    nextBurpDueAtMillis = BurpScheduleEngine.computeNextBurpDueAtMillis(
-                        rec.startedAtMillis,
-                        nowMillis,
-                        rec.ambientTempC,
-                    ),
-                    burpCount = rec.burpCount,
-                    isArchived = rec.isArchived,
-                    updatedAtMillis = nowMillis,
-                )
-            }
-            jarDao.upsertJars(entities)
-            onWidgetRefresh()
-            entities.size
-        }
-    }
-
-    suspend fun buildSafetyPdf(jarId: String): File? {
-        val jar = jarDao.getJarById(jarId) ?: return null
-        val logs = phDao.getAllLogsOnce().filter { it.jarId == jarId }
-        return BatchPdfExporter.exportSafetySheet(context, jar, logs)
     }
 
     suspend fun upsertFromCloud(jars: List<FermentJarEntity>) {

@@ -1,5 +1,6 @@
 package com.northfield.brinevault.billing
 
+import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
 
 enum class ProPlan(
@@ -43,4 +44,16 @@ object BillingStateMachine {
         }
         return granted to pending
     }
+
+    fun extractFormattedPrice(plan: ProPlan, details: ProductDetails): String? =
+        if (plan.isSubscription) {
+            details.subscriptionOfferDetails
+                ?.firstOrNull()
+                ?.pricingPhases
+                ?.pricingPhaseList
+                ?.firstOrNull()
+                ?.formattedPrice
+        } else {
+            details.oneTimePurchaseOfferDetails?.formattedPrice
+        }
 }

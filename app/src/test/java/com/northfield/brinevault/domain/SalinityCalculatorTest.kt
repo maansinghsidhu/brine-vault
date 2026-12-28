@@ -34,12 +34,14 @@ class SalinityCalculatorTest {
     @Test
     fun equilibriumDilutionCalculatesExactTopUpSalt() {
         val result = SalinityCalculator.calculateEquilibriumDilution(
-            currentVegGrams = 800.0,
-            currentWaterGrams = 400.0,
-            currentSaltGrams = 30.0,
-            addedWaterGrams = 300.0,
-            addedVegGrams = 0.0,
-            targetSalinityPercent = 2.5,
+            DilutionInput(
+                currentVegGrams = 800.0,
+                currentWaterGrams = 400.0,
+                currentSaltGrams = 30.0,
+                addedWaterGrams = 300.0,
+                addedVegGrams = 0.0,
+                targetSalinityPercent = 2.5,
+            ),
         )
         assertEquals(1200.0, result.initialTotalMassGrams, 0.1)
         assertEquals(1500.0, result.newTotalMassGrams, 0.1)

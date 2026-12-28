@@ -14,11 +14,11 @@
     <string name="milestone_ready">Affinage / Prêt</string>
     <string name="milestone_alert">Alerte pH / Rot</string>
     <string name="jars_empty_title">Votre cave de fermentation est prête</string>
-    <string name="jars_empty_body" formatted="false">Suivez la salinité en %, les minuteurs adaptatifs de dégagement de CO2 et les courbes d'acidification sécurisées &lt;4.6 pH entièrement hors ligne.</string>
+    <string name="jars_empty_body" formatted="false">Suivez la salinité en %, les minuteurs adaptatifs de dégagement de CO2 et les courbes d\'acidification sécurisées &lt;4.6 pH entièrement hors ligne.</string>
     <string name="jars_cta_create">Nouveau bocal de ferment</string>
     <string name="jars_cta_sample">Charger un kimchi exemple</string>
     <string name="jars_filtered_empty_title">Aucun bocal ne correspond à cette étape</string>
-    <string name="jars_filtered_empty_body">Changez de filtre d'étape ou démarrez un nouveau lot depuis le calculateur.</string>
+    <string name="jars_filtered_empty_body">Changez de filtre d\'étape ou démarrez un nouveau lot depuis le calculateur.</string>
     <string name="jar_day_label">Jour %d</string>
     <string name="jar_salinity_badge">%1$.1f%% sel</string>
     <string name="jar_ph_badge">pH %1$.2f</string>
@@ -29,10 +29,10 @@
     <string name="jar_burp_in_mins">Prochain dégagement dans %dm</string>
     <string name="jar_burp_recorded">Dégagement enregistré — prochain intervalle programmé</string>
     <string name="jar_detail_title">Télémétrie des Lots</string>
-    <string name="jar_detail_canvas_title">Remplissage du Bocal et Courbe d'Acidification pH</string>
-    <string name="jar_detail_canvas_hint">Glissez sur les jours pour inspecter l'objectif sécurisé &lt;4.6 pH et réduction de CO2</string>
+    <string name="jar_detail_canvas_title">Remplissage du Bocal et Courbe d\'Acidification pH</string>
+    <string name="jar_detail_canvas_hint">Glissez sur les jours pour inspecter l\'objectif sécurisé &lt;4.6 pH et réduction de CO2</string>
     <string name="jar_detail_log_ph">Enregistrer la lecture de pH</string>
-    <string name="jar_detail_share_label">Partager l'étiquette du lot</string>
+    <string name="jar_detail_share_label">Partager l\'étiquette du lot</string>
     <string name="jar_detail_export_pdf">Fiche de sécurité PDF</string>
     <string name="jar_detail_archive">Archiver le lot</string>
     <string name="jar_detail_delete">Supprimer le bocal</string>
@@ -47,7 +47,7 @@
     <string name="new_jar_type_label">Style de ferment</string>
     <string name="new_jar_method_label">Méthode de salage</string>
     <string name="new_jar_veg_weight">Poids des légumes (g)</string>
-    <string name="new_jar_water_weight">Poids de l'eau (g)</string>
+    <string name="new_jar_water_weight">Poids de l\'eau (g)</string>
     <string name="new_jar_salinity_target" formatted="false">Salinité cible (%)</string>
     <string name="new_jar_ambient_temp">Température ambiante (°C)</string>
     <string name="new_jar_target_days">Jours de fermentation cible</string>
@@ -65,7 +65,7 @@
     <string name="calc_method_dry">Sel Sec / Purée</string>
     <string name="calc_result_salt">Sel total nécessaire</string>
     <string name="calc_result_mass">Masse totale du lot</string>
-    <string name="calc_result_equilibrium">Salinité d'équilibre</string>
+    <string name="calc_result_equilibrium">Salinité d\'équilibre</string>
     <string name="calc_start_jar">Démarrer le bocal depuis la formule</string>
     <string name="calc_kombucha_volume">Volume de thé sucré (mL)</string>
     <string name="calc_kombucha_starter_pct" formatted="false">Proportion de thé mère (%)</string>
@@ -80,13 +80,13 @@
     <string name="calc_dilution_extra_salt">Sel supplémentaire nécessaire : %1$.1f g</string>
     <string name="ai_title">Contrôle IA de Surface et pH</string>
     <string name="ai_subtitle">Assistance visuelle Gemini 2.5 Flash pour voile de kahm vs moisissure et bandelette de pH</string>
-    <string name="ai_disclaimer">Avis de sécurité : L'analyse par IA est purement informative et ne remplace jamais un pH-mètre calibré ou une vérification sensorielle. En cas de doute sur une moisissure duveteuse ou des odeurs suspectes, jetez le lot.</string>
+    <string name="ai_disclaimer">Avis de sécurité : L\'analyse par IA est purement informative et ne remplace jamais un pH-mètre calibré ou une vérification sensorielle. En cas de doute sur une moisissure duveteuse ou des odeurs suspectes, jetez le lot.</string>
     <string name="ai_mode_surface">Kahm vs Moisissure</string>
     <string name="ai_mode_ph">Assistant Bandelette pH</string>
     <string name="ai_pick_photo">Choisir la photo du bocal</string>
-    <string name="ai_run_sample">Analyser l'échantillon</string>
+    <string name="ai_run_sample">Analyser l\'échantillon</string>
     <string name="ai_pro_locked_title">Fonctionnalité Pro — Inspecteur IA Surface et pH</string>
-    <string name="ai_pro_locked_body">Débloquez BrineVault Pro pour l'inspection de surface par Gemini 2.5 Flash, la synchronisation du coffre Cloud multi-appareil et les fiches de sécurité PDF.</string>
+    <string name="ai_pro_locked_body">Débloquez BrineVault Pro pour l\'inspection de surface par Gemini 2.5 Flash, la synchronisation du coffre Cloud multi-appareil et les fiches de sécurité PDF.</string>
     <string name="ai_unlock_cta">Débloquer BrineVault Pro</string>
     <string name="vault_title">Coffre du Garde-manger et Paramètres</string>
     <string name="vault_presets_title">Bibliothèque de Préréglages de Salinité</string>
@@ -102,9 +102,9 @@
     <string name="vault_cloud_sync_now">Synchroniser le coffre</string>
     <string name="vault_cloud_signed_out">Coffre local hors ligne (connexion facultative)</string>
     <string name="vault_pro_card_title">Abonnement BrineVault Pro</string>
-    <string name="vault_pro_preview_toggle">Tester / Déboguer l'aperçu Pro</string>
+    <string name="vault_pro_preview_toggle">Tester / Déboguer l\'aperçu Pro</string>
     <string name="vault_dynamic_color_toggle">Couleur dynamique Material You</string>
-    <string name="vault_notifications_btn">Demander l'autorisation de notification de rot</string>
+    <string name="vault_notifications_btn">Demander l\'autorisation de notification de rot</string>
     <string name="vault_privacy_link">Politique de confidentialité</string>
     <string name="paywall_title">Passer à BrineVault Pro</string>
     <string name="paywall_subtitle">Contrôles de surface IA de précision, synchronisation cloud Firestore multi-appareil et fiches de sécurité PDF imprimables.</string>
@@ -114,7 +114,7 @@
     <string name="paywall_plan_lifetime">Déblocage à vie · 49,99 $</string>
     <string name="paywall_subscribe_cta">Continuer avec le plan sélectionné</string>
     <string name="paywall_restore_cta">Restaurer les achats</string>
-    <string name="paywall_test_preview_cta">Activer l'aperçu Pro hors ligne</string>
+    <string name="paywall_test_preview_cta">Activer l\'aperçu Pro hors ligne</string>
     <string name="common_cancel">Annuler</string>
     <string name="common_close">Fermer</string>
     <string name="common_confirm">Confirmer</string>
@@ -133,8 +133,8 @@
     <string name="shortcut_new_jar_long">Démarrer un nouveau bocal de ferment</string>
     <string name="shortcut_calc_short">Calc Salinité</string>
     <string name="shortcut_calc_long">Ouvrir le calculateur de salinité</string>
-    <string name="cd_back">Naviguer vers l'arrière</string>
+    <string name="cd_back">Naviguer vers l\'arrière</string>
     <string name="cd_settings">Ouvrir les paramètres du coffre</string>
     <string name="cd_new_jar_fab">Créer un nouveau bocal de ferment</string>
-    <string name="cd_jar_canvas">Graphique interactif de remplissage et courbe d'acidification pH</string>
+    <string name="cd_jar_canvas">Graphique interactif de remplissage et courbe d\'acidification pH</string>
 </resources>

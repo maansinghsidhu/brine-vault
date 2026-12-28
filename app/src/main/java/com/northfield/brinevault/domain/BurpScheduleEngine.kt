@@ -3,6 +3,13 @@ package com.northfield.brinevault.domain
 import kotlin.math.max
 import kotlin.math.roundToLong
 
+data class JarMilestoneSnapshot(
+    val startedAtMillis: Long,
+    val nextBurpDueAtMillis: Long,
+    val currentPh: Double?,
+    val targetDays: Int,
+)
+
 object BurpScheduleEngine {
     private const val MILLIS_PER_HOUR = 3_600_000L
     private const val MILLIS_PER_DAY = 86_400_000L
@@ -62,22 +69,19 @@ object BurpScheduleEngine {
 
     fun matchesFilter(
         filter: MilestoneFilter,
-        startedAtMillis: Long,
-        nextBurpDueAtMillis: Long,
-        currentPh: Double?,
-        targetDays: Int,
+        jar: JarMilestoneSnapshot,
         nowMillis: Long,
     ): Boolean {
-        val day = dayNumber(startedAtMillis, nowMillis)
+        val day = dayNumber(jar.startedAtMillis, nowMillis)
         val stage = stageForDay(day)
-        val phSafe = currentPh != null && currentPh < PhSafetyMonitor.SAFE_ACIDIFIED_PH
-        val burpOverdue = nextBurpDueAtMillis <= nowMillis && day <= targetDays
-        val phAlert = day >= 5 && (currentPh == null || currentPh >= PhSafetyMonitor.SAFE_ACIDIFIED_PH)
+        val phSafe = jar.currentPh != null && jar.currentPh < PhSafetyMonitor.SAFE_ACIDIFIED_PH
+        val burpOverdue = jar.nextBurpDueAtMillis <= nowMillis && day <= jar.targetDays
+        val phAlert = day >= 5 && (jar.currentPh == null || jar.currentPh >= PhSafetyMonitor.SAFE_ACIDIFIED_PH)
         return when (filter) {
             MilestoneFilter.ALL -> true
             MilestoneFilter.ACTIVE_BURP -> stage == BurpStage.ACTIVE_CO2
             MilestoneFilter.TAPERING -> stage == BurpStage.TAPERING
-            MilestoneFilter.READY -> day >= targetDays || (stage == BurpStage.AGING && phSafe)
+            MilestoneFilter.READY -> day >= jar.targetDays || (stage == BurpStage.AGING && phSafe)
             MilestoneFilter.ALERT -> burpOverdue || phAlert
         }
     }

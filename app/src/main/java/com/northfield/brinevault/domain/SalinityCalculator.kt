@@ -3,6 +3,15 @@ package com.northfield.brinevault.domain
 import kotlin.math.max
 import kotlin.math.round
 
+data class DilutionInput(
+    val currentVegGrams: Double,
+    val currentWaterGrams: Double,
+    val currentSaltGrams: Double,
+    val addedWaterGrams: Double,
+    val addedVegGrams: Double,
+    val targetSalinityPercent: Double,
+)
+
 object SalinityCalculator {
     private const val MAX_SALINITY_PERCENT = 15.0
     private const val MIN_SALINITY_PERCENT = 0.0
@@ -38,19 +47,12 @@ object SalinityCalculator {
         )
     }
 
-    fun calculateEquilibriumDilution(
-        currentVegGrams: Double,
-        currentWaterGrams: Double,
-        currentSaltGrams: Double,
-        addedWaterGrams: Double,
-        addedVegGrams: Double,
-        targetSalinityPercent: Double,
-    ): DilutionCorrectionResult {
-        val safeInitialMass = max(0.0, currentVegGrams) + max(0.0, currentWaterGrams)
-        val safeCurrentSalt = max(0.0, currentSaltGrams)
-        val safeAdded = max(0.0, addedWaterGrams) + max(0.0, addedVegGrams)
+    fun calculateEquilibriumDilution(input: DilutionInput): DilutionCorrectionResult {
+        val safeInitialMass = max(0.0, input.currentVegGrams) + max(0.0, input.currentWaterGrams)
+        val safeCurrentSalt = max(0.0, input.currentSaltGrams)
+        val safeAdded = max(0.0, input.addedWaterGrams) + max(0.0, input.addedVegGrams)
         val newMass = safeInitialMass + safeAdded
-        val safeTarget = targetSalinityPercent.coerceIn(MIN_SALINITY_PERCENT, MAX_SALINITY_PERCENT)
+        val safeTarget = input.targetSalinityPercent.coerceIn(MIN_SALINITY_PERCENT, MAX_SALINITY_PERCENT)
         val dilutedPct = if (newMass > 0.0) {
             roundTo2Decimals((safeCurrentSalt / newMass) * 100.0)
         } else {

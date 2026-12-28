@@ -102,67 +102,73 @@ private fun WidgetCardContent(
         )
         Spacer(modifier = GlanceModifier.height(4.dp))
         if (jar == null) {
-            Text(
-                text = context.getString(R.string.widget_empty),
-                style = TextStyle(
-                    color = GlanceTheme.colors.onSurface,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                ),
-            )
-            Spacer(modifier = GlanceModifier.height(2.dp))
-            Text(
-                text = context.getString(R.string.widget_tap_open),
-                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
-            )
+            WidgetEmptyContent(context)
         } else {
-            val day = BurpScheduleEngine.dayNumber(jar.startedAtMillis, nowMillis)
-            val hours = BurpScheduleEngine.hoursUntilDue(jar.nextBurpDueAtMillis, nowMillis)
-            val phText = jar.currentPh?.let { String.format(Locale.US, "pH %.2f", it) } ?: "pH —"
-            Text(
-                text = jar.name,
-                style = TextStyle(
-                    color = GlanceTheme.colors.onSurface,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                maxLines = 1,
-            )
-            Spacer(modifier = GlanceModifier.height(2.dp))
-            Text(
-                text = String.format(
-                    Locale.US,
-                    "Day %d · %.1f%% salt · %s",
-                    day,
-                    jar.targetSalinityPercent,
-                    phText,
-                ),
-                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
-                maxLines = 1,
-            )
-            Spacer(modifier = GlanceModifier.height(8.dp))
-            Row(
-                modifier = GlanceModifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = if (hours <= 0L) {
-                        context.getString(R.string.jar_burp_due_now)
-                    } else {
-                        context.getString(R.string.jar_burp_in_hours, hours.toInt())
-                    },
-                    style = TextStyle(color = GlanceTheme.colors.secondary, fontSize = 12.sp),
-                    modifier = GlanceModifier.defaultWeight(),
-                )
-                Spacer(modifier = GlanceModifier.width(8.dp))
-                Button(
-                    text = context.getString(R.string.notif_action_burp_done),
-                    onClick = actionRunCallback<BurpDoneWidgetAction>(
-                        actionParametersOf(JarIdKey to jar.id),
-                    ),
-                )
-            }
+            WidgetActiveJarContent(context = context, jar = jar, nowMillis = nowMillis)
         }
+    }
+}
+
+@Composable
+private fun WidgetEmptyContent(context: Context) {
+    Text(
+        text = context.getString(R.string.widget_empty),
+        style = TextStyle(
+            color = GlanceTheme.colors.onSurface,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+        ),
+    )
+    Spacer(modifier = GlanceModifier.height(2.dp))
+    Text(
+        text = context.getString(R.string.widget_tap_open),
+        style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
+    )
+}
+
+@Composable
+private fun WidgetActiveJarContent(
+    context: Context,
+    jar: FermentJarEntity,
+    nowMillis: Long,
+) {
+    val day = BurpScheduleEngine.dayNumber(jar.startedAtMillis, nowMillis)
+    val hours = BurpScheduleEngine.hoursUntilDue(jar.nextBurpDueAtMillis, nowMillis)
+    val phText = jar.currentPh?.let { String.format(Locale.US, "pH %.2f", it) } ?: "pH —"
+    Text(
+        text = jar.name,
+        style = TextStyle(
+            color = GlanceTheme.colors.onSurface,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+        ),
+        maxLines = 1,
+    )
+    Spacer(modifier = GlanceModifier.height(2.dp))
+    Text(
+        text = String.format(Locale.US, "Day %d · %.1f%% salt · %s", day, jar.targetSalinityPercent, phText),
+        style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
+        maxLines = 1,
+    )
+    Spacer(modifier = GlanceModifier.height(8.dp))
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = if (hours <= 0L) {
+                context.getString(R.string.jar_burp_due_now)
+            } else {
+                context.getString(R.string.jar_burp_in_hours, hours.toInt())
+            },
+            style = TextStyle(color = GlanceTheme.colors.secondary, fontSize = 12.sp),
+            modifier = GlanceModifier.defaultWeight(),
+        )
+        Spacer(modifier = GlanceModifier.width(8.dp))
+        Button(
+            text = context.getString(R.string.notif_action_burp_done),
+            onClick = actionRunCallback<BurpDoneWidgetAction>(actionParametersOf(JarIdKey to jar.id)),
+        )
     }
 }
 
@@ -175,7 +181,6 @@ class BurpDoneWidgetAction : ActionCallback {
         val jarId = parameters[JarIdKey] ?: return
         val appContext = context.applicationContext
         val repo = FermentRepository(
-            context = appContext,
             database = BrineVaultDatabase.getInstance(appContext),
             onScheduleBurp = { id, nextDue ->
                 BurpScheduler.scheduleJarBurp(appContext, id, nextDue)

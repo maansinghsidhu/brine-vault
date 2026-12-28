@@ -30,6 +30,21 @@ object PhSafetyMonitor {
             ambientTempC <= 17.0 -> 0.72
             else -> 1.0
         }
+        val (startPh, floorPh) = phBoundsFor(fermentType)
+        val rate = 0.28 * tempFactor
+        return (0..days).map { day ->
+            val modelPh = floorPh + (startPh - floorPh) * exp(-rate * day)
+            val ph = measuredPhByDay[day] ?: modelPh
+            val co2 = BurpScheduleEngine.co2ActivityForDay(day, ambientTempC)
+            CurvePoint(
+                day = day,
+                expectedPh = ph.coerceIn(2.4, 7.5),
+                co2Activity = co2,
+            )
+        }
+    }
+
+    private fun phBoundsFor(fermentType: FermentType): Pair<Double, Double> {
         val startPh = when (fermentType) {
             FermentType.KOMBUCHA -> 4.45
             FermentType.TEPACHE -> 5.1
@@ -44,17 +59,7 @@ object PhSafetyMonitor {
             FermentType.HOT_SAUCE -> 3.55
             FermentType.TEPACHE -> 3.85
         }
-        val rate = 0.28 * tempFactor
-        return (0..days).map { day ->
-            val modelPh = floorPh + (startPh - floorPh) * exp(-rate * day)
-            val ph = measuredPhByDay[day] ?: modelPh
-            val co2 = BurpScheduleEngine.co2ActivityForDay(day, ambientTempC)
-            CurvePoint(
-                day = day,
-                expectedPh = ph.coerceIn(2.4, 7.5),
-                co2Activity = co2,
-            )
-        }
+        return startPh to floorPh
     }
 
     fun strainComparisonMatrix(): List<StrainComparisonRow> = listOf(

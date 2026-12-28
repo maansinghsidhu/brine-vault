@@ -49,20 +49,24 @@ class PhSafetyMonitorAndBurpTest {
         assertTrue(
             BurpScheduleEngine.matchesFilter(
                 filter = MilestoneFilter.ACTIVE_BURP,
-                startedAtMillis = twoDaysAgo,
-                nextBurpDueAtMillis = now + 3_600_000L,
-                currentPh = 4.4,
-                targetDays = 7,
+                jar = JarMilestoneSnapshot(
+                    startedAtMillis = twoDaysAgo,
+                    nextBurpDueAtMillis = now + 3_600_000L,
+                    currentPh = 4.4,
+                    targetDays = 7,
+                ),
                 nowMillis = now,
             ),
         )
         assertTrue(
             BurpScheduleEngine.matchesFilter(
                 filter = MilestoneFilter.ALERT,
-                startedAtMillis = twoDaysAgo,
-                nextBurpDueAtMillis = now - 60_000L,
-                currentPh = 4.8,
-                targetDays = 7,
+                jar = JarMilestoneSnapshot(
+                    startedAtMillis = twoDaysAgo,
+                    nextBurpDueAtMillis = now - 60_000L,
+                    currentPh = 4.8,
+                    targetDays = 7,
+                ),
                 nowMillis = now,
             ),
         )

@@ -95,46 +95,51 @@ fun JarsScreen(
                     onEvent(BrineUiEvent.SelectMilestone(filter))
                 },
             )
-
             when {
                 state.jars.isEmpty() -> EmptyJarsState(onEvent = onEvent)
-                state.filteredJars.isEmpty() -> FilteredEmptyState(
-                    onReset = { onEvent(BrineUiEvent.SelectMilestone(MilestoneFilter.ALL)) },
-                )
-                else -> LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 164.dp),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    itemsIndexed(state.filteredJars, key = { _, jar -> jar.id }) { idx, jar ->
-                        JarCard(
-                            jar = jar,
-                            index = idx,
-                            onOpen = { onEvent(BrineUiEvent.OpenModal(ActiveModal.JAR_DETAIL, jar.id)) },
-                            onBurp = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onEvent(BrineUiEvent.RecordBurp(jar.id))
-                            },
-                        )
-                    }
+                state.filteredJars.isEmpty() -> FilteredEmptyState {
+                    onEvent(BrineUiEvent.SelectMilestone(MilestoneFilter.ALL))
                 }
+                else -> JarGrid(
+                    jars = state.filteredJars,
+                    onOpen = { id -> onEvent(BrineUiEvent.OpenModal(ActiveModal.JAR_DETAIL, id)) },
+                    onBurp = { id ->
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onEvent(BrineUiEvent.RecordBurp(id))
+                    },
+                )
             }
         }
-
         FloatingActionButton(
             onClick = { onEvent(BrineUiEvent.OpenModal(ActiveModal.NEW_JAR)) },
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp)
-                .testTag("new_jar_fab"),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("new_jar_fab"),
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Add,
-                contentDescription = stringResource(R.string.cd_new_jar_fab),
+            Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.cd_new_jar_fab))
+        }
+    }
+}
+
+@Composable
+private fun JarGrid(
+    jars: List<FermentJarEntity>,
+    onOpen: (String) -> Unit,
+    onBurp: (String) -> Unit,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 164.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        itemsIndexed(jars, key = { _, jar -> jar.id }) { idx, jar ->
+            JarCard(
+                jar = jar,
+                index = idx,
+                onOpen = { onOpen(jar.id) },
+                onBurp = { onBurp(jar.id) },
             )
         }
     }
@@ -165,12 +170,7 @@ private fun MilestoneRail(
             FilterChip(
                 selected = selected == filter,
                 onClick = { onSelect(filter) },
-                label = {
-                    Text(
-                        text = "${stringResource(labelRes)} ($count)",
-                        maxLines = 1,
-                    )
-                },
+                label = { Text(text = "${stringResource(labelRes)} ($count)", maxLines = 1) },
                 modifier = Modifier.testTag("milestone_${filter.id}"),
             )
         }
@@ -187,123 +187,99 @@ private fun JarCard(
     val now = System.currentTimeMillis()
     val day = BurpScheduleEngine.dayNumber(jar.startedAtMillis, now)
     val hours = BurpScheduleEngine.hoursUntilDue(jar.nextBurpDueAtMillis, now)
-    val phStatus = PhSafetyMonitor.evaluate(jar.currentPh)
-    val phText = jar.currentPh?.let { stringResource(R.string.jar_ph_badge, it) }
-        ?: stringResource(R.string.jar_ph_pending)
-    val phTint = when {
-        jar.currentPh == null -> MaterialTheme.colorScheme.onSurfaceVariant
-        phStatus == PhSafetyStatus.CAUTION_UNACIDIFIED -> MaterialTheme.colorScheme.secondary
-        else -> MaterialTheme.colorScheme.primary
-    }
-
     Card(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("jar_card_$index")
-            .clickable(onClick = onOpen),
+        modifier = Modifier.fillMaxWidth().testTag("jar_card_$index").clickable(onClick = onOpen),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer)
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.jar_day_label, day),
-                        style = TabularMetricStyle.copy(
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.jar_salinity_badge, jar.targetSalinityPercent),
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                )
-            }
-
+            JarCardTopBadges(day = day, salinityPercent = jar.targetSalinityPercent)
             Spacer(modifier = Modifier.height(10.dp))
-
             Text(
                 text = jar.name,
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-
             Spacer(modifier = Modifier.height(4.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.Science,
-                    contentDescription = null,
-                    tint = phTint,
-                    modifier = Modifier.size(15.dp),
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = phText,
-                    style = MaterialTheme.typography.labelMedium.copy(color = phTint),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            val burpStatus = if (hours <= 0L) {
-                stringResource(R.string.jar_burp_due_now)
-            } else {
-                stringResource(R.string.jar_burp_in_hours, hours.toInt())
-            }
-            Text(
-                text = burpStatus,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = if (hours <= 0L) {
-                        MaterialTheme.colorScheme.secondary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                ),
-            )
-
+            JarCardTelemetry(currentPh = jar.currentPh, hoursUntilDue = hours)
             Spacer(modifier = Modifier.height(12.dp))
-
             FilledTonalButton(
                 onClick = onBurp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("jar_burp_btn_$index"),
+                modifier = Modifier.fillMaxWidth().testTag("jar_burp_btn_$index"),
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Air,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
+                Icon(Icons.Outlined.Air, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.jar_burp_now),
-                    maxLines = 1,
-                )
+                Text(text = stringResource(R.string.jar_burp_now), maxLines = 1)
             }
         }
     }
 }
 
 @Composable
+private fun JarCardTopBadges(day: Int, salinityPercent: Double) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.jar_day_label, day),
+                style = TabularMetricStyle.copy(color = MaterialTheme.colorScheme.onPrimaryContainer),
+            )
+        }
+        Text(
+            text = stringResource(R.string.jar_salinity_badge, salinityPercent),
+            style = MaterialTheme.typography.labelMedium.copy(
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun JarCardTelemetry(currentPh: Double?, hoursUntilDue: Long) {
+    val phStatus = PhSafetyMonitor.evaluate(currentPh)
+    val phText = currentPh?.let { stringResource(R.string.jar_ph_badge, it) }
+        ?: stringResource(R.string.jar_ph_pending)
+    val phTint = when {
+        currentPh == null -> MaterialTheme.colorScheme.onSurfaceVariant
+        phStatus == PhSafetyStatus.CAUTION_UNACIDIFIED -> MaterialTheme.colorScheme.secondary
+        else -> MaterialTheme.colorScheme.primary
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Outlined.Science, contentDescription = null, tint = phTint, modifier = Modifier.size(15.dp))
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(text = phText, style = MaterialTheme.typography.labelMedium.copy(color = phTint))
+    }
+    Spacer(modifier = Modifier.height(6.dp))
+    val burpStatus = if (hoursUntilDue <= 0L) {
+        stringResource(R.string.jar_burp_due_now)
+    } else {
+        stringResource(R.string.jar_burp_in_hours, hoursUntilDue.toInt())
+    }
+    Text(
+        text = burpStatus,
+        style = MaterialTheme.typography.bodyMedium.copy(
+            color = if (hoursUntilDue <= 0L) {
+                MaterialTheme.colorScheme.secondary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        ),
+    )
+}
+
+@Composable
 private fun EmptyJarsState(onEvent: (BrineUiEvent) -> Unit) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -322,32 +298,23 @@ private fun EmptyJarsState(onEvent: (BrineUiEvent) -> Unit) {
             )
         }
         Spacer(modifier = Modifier.height(18.dp))
-        Text(
-            text = stringResource(R.string.jars_empty_title),
-            style = MaterialTheme.typography.headlineSmall,
-        )
+        Text(text = stringResource(R.string.jars_empty_title), style = MaterialTheme.typography.headlineSmall)
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.jars_empty_body),
-            style = MaterialTheme.typography.bodyLarge.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
+            style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
         )
         Spacer(modifier = Modifier.height(22.dp))
         Button(
             onClick = { onEvent(BrineUiEvent.OpenModal(ActiveModal.NEW_JAR)) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("empty_create_jar_btn"),
+            modifier = Modifier.fillMaxWidth().testTag("empty_create_jar_btn"),
         ) {
             Text(text = stringResource(R.string.jars_cta_create))
         }
         Spacer(modifier = Modifier.height(10.dp))
         OutlinedButton(
             onClick = { onEvent(BrineUiEvent.CreateSampleKimchi) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("empty_sample_jar_btn"),
+            modifier = Modifier.fillMaxWidth().testTag("empty_sample_jar_btn"),
         ) {
             Text(text = stringResource(R.string.jars_cta_sample))
         }
@@ -357,31 +324,22 @@ private fun EmptyJarsState(onEvent: (BrineUiEvent) -> Unit) {
 @Composable
 private fun FilteredEmptyState(onReset: () -> Unit) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = stringResource(R.string.jars_filtered_empty_title),
-            style = MaterialTheme.typography.titleLarge,
-        )
+        Text(text = stringResource(R.string.jars_filtered_empty_title), style = MaterialTheme.typography.titleLarge)
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.jars_filtered_empty_body),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
+            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
         )
         Spacer(modifier = Modifier.height(16.dp))
-        FilledTonalButton(onClick = onReset) {
-            Text(text = stringResource(R.string.milestone_all))
-        }
+        FilledTonalButton(onClick = onReset) { Text(text = stringResource(R.string.milestone_all)) }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
 fun NewJarBottomSheet(
     defaultAmbientTempC: Double,
@@ -414,135 +372,39 @@ fun NewJarBottomSheet(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.new_jar_title),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-
+            Text(text = stringResource(R.string.new_jar_title), style = MaterialTheme.typography.headlineSmall)
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.new_jar_name_label)) },
                 placeholder = { Text(stringResource(R.string.new_jar_name_hint)) },
                 singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("new_jar_name_input"),
+                modifier = Modifier.fillMaxWidth().testTag("new_jar_name_input"),
             )
-
-            Text(
-                text = stringResource(R.string.new_jar_type_label),
-                style = MaterialTheme.typography.labelLarge,
+            NewJarTypeMethodSection(
+                selectedType = selectedType,
+                method = method,
+                onSelectType = { type ->
+                    selectedType = type
+                    method = type.defaultMethod
+                    salinity = type.defaultSalinityPercent
+                    targetDays = type.defaultTargetDays.toString()
+                },
+                onSelectMethod = { method = it },
             )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                FermentType.entries.forEach { type ->
-                    FilterChip(
-                        selected = selectedType == type,
-                        onClick = {
-                            selectedType = type
-                            method = type.defaultMethod
-                            salinity = type.defaultSalinityPercent
-                            targetDays = type.defaultTargetDays.toString()
-                        },
-                        label = { Text(type.displayName) },
-                    )
-                }
-            }
-
-            Text(
-                text = stringResource(R.string.new_jar_method_label),
-                style = MaterialTheme.typography.labelLarge,
+            NewJarMeasurementSection(
+                method = method,
+                vegWeight = vegWeight,
+                waterWeight = waterWeight,
+                salinity = salinity,
+                ambientTemp = ambientTemp,
+                targetDays = targetDays,
+                onVegChange = { vegWeight = it },
+                onWaterChange = { waterWeight = it },
+                onSalinityChange = { salinity = it },
+                onTempChange = { ambientTemp = it },
+                onDaysChange = { targetDays = it },
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SaltingMethod.entries.forEach { m ->
-                    FilterChip(
-                        selected = method == m,
-                        onClick = { method = m },
-                        label = {
-                            Text(
-                                stringResource(
-                                    if (m == SaltingMethod.SUBMERSION_BRINE) {
-                                        R.string.calc_method_submersion
-                                    } else {
-                                        R.string.calc_method_dry
-                                    },
-                                ),
-                            )
-                        },
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OutlinedTextField(
-                    value = vegWeight,
-                    onValueChange = { vegWeight = it },
-                    label = { Text(stringResource(R.string.new_jar_veg_weight)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("new_jar_veg_input"),
-                )
-                if (method == SaltingMethod.SUBMERSION_BRINE) {
-                    OutlinedTextField(
-                        value = waterWeight,
-                        onValueChange = { waterWeight = it },
-                        label = { Text(stringResource(R.string.new_jar_water_weight)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("new_jar_water_input"),
-                    )
-                }
-            }
-
-            Column {
-                Text(
-                    text = String.format(
-                        Locale.US,
-                        "%s: %.1f%%",
-                        stringResource(R.string.new_jar_salinity_target),
-                        salinity,
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                Slider(
-                    value = salinity.toFloat(),
-                    onValueChange = { salinity = ((it * 10f).roundToInt()) / 10.0 },
-                    valueRange = 0f..6f,
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OutlinedTextField(
-                    value = ambientTemp,
-                    onValueChange = { ambientTemp = it },
-                    label = { Text(stringResource(R.string.new_jar_ambient_temp)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedTextField(
-                    value = targetDays,
-                    onValueChange = { targetDays = it },
-                    label = { Text(stringResource(R.string.new_jar_target_days)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                 shape = RoundedCornerShape(16.dp),
@@ -550,13 +412,10 @@ fun NewJarBottomSheet(
             ) {
                 Text(
                     text = stringResource(R.string.new_jar_computed_salt, calc.saltGrams),
-                    style = TabularMetricStyle.copy(
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ),
+                    style = TabularMetricStyle.copy(color = MaterialTheme.colorScheme.onPrimaryContainer),
                     modifier = Modifier.padding(14.dp),
                 )
             }
-
             Button(
                 onClick = {
                     onSave(
@@ -572,14 +431,108 @@ fun NewJarBottomSheet(
                         ),
                     )
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("new_jar_save_btn"),
+                modifier = Modifier.fillMaxWidth().testTag("new_jar_save_btn"),
             ) {
                 Text(text = stringResource(R.string.new_jar_save))
             }
-
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NewJarTypeMethodSection(
+    selectedType: FermentType,
+    method: SaltingMethod,
+    onSelectType: (FermentType) -> Unit,
+    onSelectMethod: (SaltingMethod) -> Unit,
+) {
+    Text(text = stringResource(R.string.new_jar_type_label), style = MaterialTheme.typography.labelLarge)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        FermentType.entries.forEach { type ->
+            FilterChip(
+                selected = selectedType == type,
+                onClick = { onSelectType(type) },
+                label = { Text(type.displayName) },
+            )
+        }
+    }
+    Text(text = stringResource(R.string.new_jar_method_label), style = MaterialTheme.typography.labelLarge)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SaltingMethod.entries.forEach { m ->
+            val labelRes = if (m == SaltingMethod.SUBMERSION_BRINE) {
+                R.string.calc_method_submersion
+            } else {
+                R.string.calc_method_dry
+            }
+            FilterChip(selected = method == m, onClick = { onSelectMethod(m) }, label = { Text(stringResource(labelRes)) })
+        }
+    }
+}
+
+@Composable
+private fun NewJarMeasurementSection(
+    method: SaltingMethod,
+    vegWeight: String,
+    waterWeight: String,
+    salinity: Double,
+    ambientTemp: String,
+    targetDays: String,
+    onVegChange: (String) -> Unit,
+    onWaterChange: (String) -> Unit,
+    onSalinityChange: (Double) -> Unit,
+    onTempChange: (String) -> Unit,
+    onDaysChange: (String) -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(
+            value = vegWeight,
+            onValueChange = onVegChange,
+            label = { Text(stringResource(R.string.new_jar_veg_weight)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.weight(1f).testTag("new_jar_veg_input"),
+        )
+        if (method == SaltingMethod.SUBMERSION_BRINE) {
+            OutlinedTextField(
+                value = waterWeight,
+                onValueChange = onWaterChange,
+                label = { Text(stringResource(R.string.new_jar_water_weight)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                modifier = Modifier.weight(1f).testTag("new_jar_water_input"),
+            )
+        }
+    }
+    Text(
+        text = String.format(Locale.US, "%s: %.1f%%", stringResource(R.string.new_jar_salinity_target), salinity),
+        style = MaterialTheme.typography.labelLarge,
+    )
+    Slider(
+        value = salinity.toFloat(),
+        onValueChange = { onSalinityChange(((it * 10f).roundToInt()) / 10.0) },
+        valueRange = 0f..6f,
+    )
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(
+            value = ambientTemp,
+            onValueChange = onTempChange,
+            label = { Text(stringResource(R.string.new_jar_ambient_temp)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedTextField(
+            value = targetDays,
+            onValueChange = onDaysChange,
+            label = { Text(stringResource(R.string.new_jar_target_days)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
     }
 }

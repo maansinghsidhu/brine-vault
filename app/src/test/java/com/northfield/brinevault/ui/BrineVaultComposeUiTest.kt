@@ -1,6 +1,8 @@
 package com.northfield.brinevault.ui
 
 import android.app.Application
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -43,10 +45,10 @@ class BrineVaultComposeUiTest {
     @Test
     fun coldStartEmptyStateCreatesSampleJarAndNavigatesCalculator() {
         composeRule.setContent {
+            val state by viewModel.uiState.collectAsState()
             BrineVaultTheme {
-                val state = viewModel.uiState
                 BrineVaultApp(
-                    state = state.value,
+                    state = state,
                     onEvent = viewModel::onEvent,
                 )
             }
@@ -64,10 +66,10 @@ class BrineVaultComposeUiTest {
     @Test
     fun proPreviewUnlocksAiSampleInspection() {
         composeRule.setContent {
+            val state by viewModel.uiState.collectAsState()
             BrineVaultTheme {
-                val state = viewModel.uiState
                 BrineVaultApp(
-                    state = state.value,
+                    state = state,
                     onEvent = viewModel::onEvent,
                 )
             }

@@ -36,7 +36,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.northfield.brinevault.R
+import com.northfield.brinevault.domain.BrineCalculationResult
 import com.northfield.brinevault.domain.FermentType
+import com.northfield.brinevault.domain.KombuchaBatchResult
 import com.northfield.brinevault.domain.SaltingMethod
 import com.northfield.brinevault.ui.BrineUiEvent
 import com.northfield.brinevault.ui.CalculatorDraftState
@@ -51,7 +53,6 @@ fun CalculatorScreen(
     modifier: Modifier = Modifier,
 ) {
     var modeIndex by remember { mutableIntStateOf(0) }
-
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -59,11 +60,7 @@ fun CalculatorScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            text = stringResource(R.string.calc_title),
-            style = MaterialTheme.typography.headlineSmall,
-        )
-
+        Text(text = stringResource(R.string.calc_title), style = MaterialTheme.typography.headlineSmall)
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             val labels = listOf(
                 R.string.calc_tab_brine to "calc_tab_brine",
@@ -76,30 +73,68 @@ fun CalculatorScreen(
                     onClick = { modeIndex = idx },
                     shape = SegmentedButtonDefaults.itemShape(index = idx, count = labels.size),
                     modifier = Modifier.testTag(tag),
-                ) {
-                    Text(text = stringResource(strRes), maxLines = 1)
-                }
+                ) { Text(text = stringResource(strRes), maxLines = 1) }
             }
         }
-
         when (modeIndex) {
             0 -> BrineMashCalculatorCard(draft = draft, onEvent = onEvent)
             1 -> KombuchaCalculatorCard(draft = draft, onEvent = onEvent)
             else -> DilutionCalculatorCard(draft = draft, onEvent = onEvent)
         }
-
         Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
+@Composable
+private fun BrineMashCalculatorCard(draft: CalculatorDraftState, onEvent: (BrineUiEvent) -> Unit) {
+    BrinePresetChips(draft = draft, onEvent = onEvent)
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(
+            value = draft.vegWeightGrams,
+            onValueChange = { v -> onEvent(BrineUiEvent.UpdateCalculator { it.copy(vegWeightGrams = v) }) },
+            label = { Text(stringResource(R.string.new_jar_veg_weight)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.weight(1f).testTag("calc_veg_input"),
+        )
+        if (draft.method == SaltingMethod.SUBMERSION_BRINE) {
+            OutlinedTextField(
+                value = draft.waterWeightGrams,
+                onValueChange = { w -> onEvent(BrineUiEvent.UpdateCalculator { it.copy(waterWeightGrams = w) }) },
+                label = { Text(stringResource(R.string.new_jar_water_weight)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                modifier = Modifier.weight(1f).testTag("calc_water_input"),
+            )
+        }
+    }
+    Text(
+        text = String.format(
+            Locale.US,
+            "%s: %.1f%%",
+            stringResource(R.string.new_jar_salinity_target),
+            draft.targetSalinityPercent,
+        ),
+        style = MaterialTheme.typography.labelLarge,
+    )
+    Slider(
+        value = draft.targetSalinityPercent.toFloat(),
+        onValueChange = { v ->
+            val rounded = ((v * 10f).roundToInt()) / 10.0
+            onEvent(BrineUiEvent.UpdateCalculator { it.copy(targetSalinityPercent = rounded) })
+        },
+        valueRange = 1f..6f,
+    )
+    BrineResultBanner(result = draft.brineResult)
+    Button(
+        onClick = { onEvent(BrineUiEvent.StartJarFromCalculator) },
+        modifier = Modifier.fillMaxWidth().testTag("calc_start_jar_btn"),
+    ) { Text(text = stringResource(R.string.calc_start_jar)) }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BrineMashCalculatorCard(
-    draft: CalculatorDraftState,
-    onEvent: (BrineUiEvent) -> Unit,
-) {
-    val result = draft.brineResult
-
+private fun BrinePresetChips(draft: CalculatorDraftState, onEvent: (BrineUiEvent) -> Unit) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -123,132 +158,56 @@ private fun BrineMashCalculatorCard(
             )
         }
     }
-
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SaltingMethod.entries.forEach { method ->
+            val labelRes = if (method == SaltingMethod.SUBMERSION_BRINE) {
+                R.string.calc_method_submersion
+            } else {
+                R.string.calc_method_dry
+            }
             FilterChip(
                 selected = draft.method == method,
-                onClick = {
-                    onEvent(BrineUiEvent.UpdateCalculator { it.copy(method = method) })
-                },
-                label = {
-                    Text(
-                        stringResource(
-                            if (method == SaltingMethod.SUBMERSION_BRINE) {
-                                R.string.calc_method_submersion
-                            } else {
-                                R.string.calc_method_dry
-                            },
-                        ),
-                    )
-                },
+                onClick = { onEvent(BrineUiEvent.UpdateCalculator { it.copy(method = method) }) },
+                label = { Text(stringResource(labelRes)) },
             )
         }
     }
+}
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        OutlinedTextField(
-            value = draft.vegWeightGrams,
-            onValueChange = { v -> onEvent(BrineUiEvent.UpdateCalculator { it.copy(vegWeightGrams = v) }) },
-            label = { Text(stringResource(R.string.new_jar_veg_weight)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            singleLine = true,
-            modifier = Modifier
-                .weight(1f)
-                .testTag("calc_veg_input"),
-        )
-        if (draft.method == SaltingMethod.SUBMERSION_BRINE) {
-            OutlinedTextField(
-                value = draft.waterWeightGrams,
-                onValueChange = { w -> onEvent(BrineUiEvent.UpdateCalculator { it.copy(waterWeightGrams = w) }) },
-                label = { Text(stringResource(R.string.new_jar_water_weight)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("calc_water_input"),
-            )
-        }
-    }
-
-    Column {
-        Text(
-            text = String.format(
-                Locale.US,
-                "%s: %.1f%%",
-                stringResource(R.string.new_jar_salinity_target),
-                draft.targetSalinityPercent,
-            ),
-            style = MaterialTheme.typography.labelLarge,
-        )
-        Slider(
-            value = draft.targetSalinityPercent.toFloat(),
-            onValueChange = { v ->
-                val rounded = ((v * 10f).roundToInt()) / 10.0
-                onEvent(BrineUiEvent.UpdateCalculator { it.copy(targetSalinityPercent = rounded) })
-            },
-            valueRange = 1f..6f,
-        )
-    }
-
+@Composable
+private fun BrineResultBanner(result: BrineCalculationResult) {
+    val massText = "${stringResource(R.string.calc_result_mass)}: ${String.format(Locale.US, "%.1f g", result.totalMassGrams)}"
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = stringResource(R.string.calc_result_salt),
-                style = MaterialTheme.typography.labelLarge.copy(
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
+                style = MaterialTheme.typography.labelLarge.copy(color = MaterialTheme.colorScheme.onPrimaryContainer),
             )
             Text(
                 text = String.format(Locale.US, "%.1f g", result.saltGrams),
-                style = MaterialTheme.typography.displaySmall.copy(
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
+                style = MaterialTheme.typography.displaySmall.copy(color = MaterialTheme.colorScheme.onPrimaryContainer),
                 modifier = Modifier.testTag("calc_salt_result"),
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    text = "${stringResource(R.string.calc_result_mass)}: ${String.format(Locale.US, "%.1f g", result.totalMassGrams)}",
+                    text = massText,
                     style = TabularMetricStyle.copy(color = MaterialTheme.colorScheme.onPrimaryContainer),
                 )
                 Text(
-                    text = "${String.format(Locale.US, "%.2f%%", result.effectiveSalinityPercent)}",
+                    text = String.format(Locale.US, "%.2f%%", result.effectiveSalinityPercent),
                     style = TabularMetricStyle.copy(color = MaterialTheme.colorScheme.onPrimaryContainer),
                 )
             }
         }
     }
-
-    Button(
-        onClick = { onEvent(BrineUiEvent.StartJarFromCalculator) },
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("calc_start_jar_btn"),
-    ) {
-        Text(text = stringResource(R.string.calc_start_jar))
-    }
 }
 
 @Composable
-private fun KombuchaCalculatorCard(
-    draft: CalculatorDraftState,
-    onEvent: (BrineUiEvent) -> Unit,
-) {
-    val result = draft.kombuchaResult
-
+private fun KombuchaCalculatorCard(draft: CalculatorDraftState, onEvent: (BrineUiEvent) -> Unit) {
     OutlinedTextField(
         value = draft.kombuchaVolumeMl,
         onValueChange = { v -> onEvent(BrineUiEvent.UpdateCalculator { it.copy(kombuchaVolumeMl = v) }) },
@@ -257,30 +216,23 @@ private fun KombuchaCalculatorCard(
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
-
-    Column {
-        Text(
-            text = String.format(
-                Locale.US,
-                "%s: %.0f%%",
-                stringResource(R.string.calc_kombucha_starter_pct),
-                draft.kombuchaStarterPct,
-            ),
-            style = MaterialTheme.typography.labelLarge,
-        )
-        Slider(
-            value = draft.kombuchaStarterPct.toFloat(),
-            onValueChange = { v ->
-                onEvent(BrineUiEvent.UpdateCalculator { it.copy(kombuchaStarterPct = v.roundToInt().toDouble()) })
-            },
-            valueRange = 10f..25f,
-        )
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Text(
+        text = String.format(
+            Locale.US,
+            "%s: %.0f%%",
+            stringResource(R.string.calc_kombucha_starter_pct),
+            draft.kombuchaStarterPct,
+        ),
+        style = MaterialTheme.typography.labelLarge,
+    )
+    Slider(
+        value = draft.kombuchaStarterPct.toFloat(),
+        onValueChange = { v ->
+            onEvent(BrineUiEvent.UpdateCalculator { it.copy(kombuchaStarterPct = v.roundToInt().toDouble()) })
+        },
+        valueRange = 10f..25f,
+    )
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(
             value = draft.kombuchaSugarPerL,
             onValueChange = { s -> onEvent(BrineUiEvent.UpdateCalculator { it.copy(kombuchaSugarPerL = s) }) },
@@ -298,53 +250,36 @@ private fun KombuchaCalculatorCard(
             modifier = Modifier.weight(1f),
         )
     }
+    KombuchaSummaryCard(result = draft.kombuchaResult)
+}
 
+@Composable
+private fun KombuchaSummaryCard(result: KombuchaBatchResult) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.calc_kombucha_starter_ml, result.starterTeaMl), style = TabularMetricStyle)
+            Text(stringResource(R.string.calc_kombucha_sugar_g, result.sugarGrams), style = TabularMetricStyle)
+            Text(stringResource(R.string.calc_kombucha_tea_g, result.looseTeaGrams), style = TabularMetricStyle)
             Text(
-                text = stringResource(R.string.calc_kombucha_starter_ml, result.starterTeaMl),
-                style = TabularMetricStyle,
-            )
-            Text(
-                text = stringResource(R.string.calc_kombucha_sugar_g, result.sugarGrams),
-                style = TabularMetricStyle,
-            )
-            Text(
-                text = stringResource(R.string.calc_kombucha_tea_g, result.looseTeaGrams),
-                style = TabularMetricStyle,
-            )
-            Text(
-                text = stringResource(R.string.calc_kombucha_priming, result.primingSugarPer500MlGrams),
+                stringResource(R.string.calc_kombucha_priming, result.primingSugarPer500MlGrams),
                 style = TabularMetricStyle,
             )
             Text(
                 text = result.starterSafetyNote,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.primary,
-                ),
+                style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.primary),
             )
         }
     }
 }
 
 @Composable
-private fun DilutionCalculatorCard(
-    draft: CalculatorDraftState,
-    onEvent: (BrineUiEvent) -> Unit,
-) {
+private fun DilutionCalculatorCard(draft: CalculatorDraftState, onEvent: (BrineUiEvent) -> Unit) {
     val result = draft.dilutionResult
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(
             value = draft.dilutionCurrentVegG,
             onValueChange = { v -> onEvent(BrineUiEvent.UpdateCalculator { it.copy(dilutionCurrentVegG = v) }) },
@@ -362,11 +297,7 @@ private fun DilutionCalculatorCard(
             modifier = Modifier.weight(1f),
         )
     }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(
             value = draft.dilutionAddedWaterG,
             onValueChange = { w -> onEvent(BrineUiEvent.UpdateCalculator { it.copy(dilutionAddedWaterG = w) }) },
@@ -384,16 +315,12 @@ private fun DilutionCalculatorCard(
             modifier = Modifier.weight(1f),
         )
     }
-
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = String.format(
                     Locale.US,
@@ -405,9 +332,7 @@ private fun DilutionCalculatorCard(
             )
             Text(
                 text = stringResource(R.string.calc_dilution_extra_salt, result.additionalSaltGrams),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                ),
+                style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSecondaryContainer),
             )
         }
     }

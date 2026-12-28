@@ -79,8 +79,8 @@ object CsvExportSanitizer {
         }
         return runCatching {
             val decoded = json.decodeFromString<ExportBundle>(rawBytes.decodeToString())
-            if (decoded.jars.size > MAX_IMPORT_JARS) {
-                throw IllegalArgumentException("Backup exceeds $MAX_IMPORT_JARS jar limit.")
+            require(decoded.jars.size <= MAX_IMPORT_JARS) {
+                "Backup exceeds $MAX_IMPORT_JARS jar limit."
             }
             decoded
         }

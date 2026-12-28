@@ -103,17 +103,13 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
             startConnection()
             return
         }
-
         val productParamsBuilder = BillingFlowParams.ProductDetailsParams.newBuilder()
             .setProductDetails(details)
-
         if (plan.isSubscription) {
-            val offerToken = details.subscriptionOfferDetails?.firstOrNull()?.offerToken
-            if (offerToken != null) {
-                productParamsBuilder.setOfferToken(offerToken)
+            details.subscriptionOfferDetails?.firstOrNull()?.offerToken?.let {
+                productParamsBuilder.setOfferToken(it)
             }
         }
-
         val flowParams = BillingFlowParams.newBuilder()
             .setProductDetailsParamsList(listOf(productParamsBuilder.build()))
             .build()
@@ -123,7 +119,7 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
     override fun onPurchasesUpdated(billingResult: BillingResult, purchases: MutableList<Purchase>?) {
         when (billingResult.responseCode) {
             BillingClient.BillingResponseCode.OK -> {
-                purchases?.let { handlePurchases(it) }
+                purchases?.let { acknowledgeUnacked(it) }
                 reconcilePurchases()
             }
             BillingClient.BillingResponseCode.USER_CANCELED -> {
@@ -138,44 +134,30 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
     }
 
     private fun queryCatalog() {
-        queryByType(BillingClient.ProductType.SUBS, ProPlan.entries.filter { it.isSubscription })
-        queryByType(BillingClient.ProductType.INAPP, ProPlan.entries.filter { !it.isSubscription })
-    }
-
-    private fun queryByType(productType: String, plans: List<ProPlan>) {
-        if (plans.isEmpty()) return
-        val products = plans.map {
-            QueryProductDetailsParams.Product.newBuilder()
-                .setProductId(it.productId)
-                .setProductType(productType)
-                .build()
-        }
-        val params = QueryProductDetailsParams.newBuilder()
-            .setProductList(products)
-            .build()
-        billingClient.queryProductDetailsAsync(params) { result, detailsResult ->
-            if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                val updatedPrices = _state.value.formattedPrices.toMutableMap()
-                detailsResult.productDetailsList.forEach { details ->
-                    productDetailsMap[details.productId] = details
-                    val plan = ProPlan.entries.firstOrNull { it.productId == details.productId }
-                    if (plan != null) {
-                        val price = if (plan.isSubscription) {
-                            details.subscriptionOfferDetails
-                                ?.firstOrNull()
-                                ?.pricingPhases
-                                ?.pricingPhaseList
-                                ?.firstOrNull()
-                                ?.formattedPrice
-                        } else {
-                            details.oneTimePurchaseOfferDetails?.formattedPrice
-                        }
-                        if (!price.isNullOrBlank()) {
+        listOf(
+            BillingClient.ProductType.SUBS to ProPlan.entries.filter { it.isSubscription },
+            BillingClient.ProductType.INAPP to ProPlan.entries.filter { !it.isSubscription },
+        ).forEach { (productType, plans) ->
+            val products = plans.map {
+                QueryProductDetailsParams.Product.newBuilder()
+                    .setProductId(it.productId)
+                    .setProductType(productType)
+                    .build()
+            }
+            val params = QueryProductDetailsParams.newBuilder().setProductList(products).build()
+            billingClient.queryProductDetailsAsync(params) { result, detailsResult ->
+                if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                    val updatedPrices = _state.value.formattedPrices.toMutableMap()
+                    detailsResult.productDetailsList.forEach { details ->
+                        productDetailsMap[details.productId] = details
+                        val plan = ProPlan.entries.firstOrNull { it.productId == details.productId }
+                        val price = plan?.let { BillingStateMachine.extractFormattedPrice(it, details) }
+                        if (plan != null && !price.isNullOrBlank()) {
                             updatedPrices[plan] = price
                         }
                     }
+                    _state.update { it.copy(formattedPrices = updatedPrices) }
                 }
-                _state.update { it.copy(formattedPrices = updatedPrices) }
             }
         }
     }
@@ -184,35 +166,33 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
         val subsParams = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.SUBS)
             .build()
-        billingClient.queryPurchasesAsync(subsParams) { subsResult, subsList ->
-            if (subsResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                handlePurchases(subsList)
-                lastSubsPairs = subsList.map { it.purchaseState to it.products }
+        billingClient.queryPurchasesAsync(subsParams) { res, list ->
+            if (res.responseCode == BillingClient.BillingResponseCode.OK) {
+                acknowledgeUnacked(list)
+                lastSubsPairs = list.map { it.purchaseState to it.products }
                 refreshEntitlementFlag(userInitiated)
             }
         }
-
         val inAppParams = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.INAPP)
             .build()
-        billingClient.queryPurchasesAsync(inAppParams) { inAppResult, inAppList ->
-            if (inAppResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                handlePurchases(inAppList)
-                lastInAppPairs = inAppList.map { it.purchaseState to it.products }
+        billingClient.queryPurchasesAsync(inAppParams) { res, list ->
+            if (res.responseCode == BillingClient.BillingResponseCode.OK) {
+                acknowledgeUnacked(list)
+                lastInAppPairs = list.map { it.purchaseState to it.products }
                 refreshEntitlementFlag(userInitiated)
             }
         }
     }
 
-    private fun handlePurchases(purchases: List<Purchase>) {
-        purchases.forEach { purchase ->
-            if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED && !purchase.isAcknowledged) {
+    private fun acknowledgeUnacked(purchases: List<Purchase>) {
+        purchases.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED && !it.isAcknowledged }
+            .forEach { purchase ->
                 val ackParams = AcknowledgePurchaseParams.newBuilder()
                     .setPurchaseToken(purchase.purchaseToken)
                     .build()
                 billingClient.acknowledgePurchase(ackParams) { }
             }
-        }
     }
 
     private fun refreshEntitlementFlag(userInitiated: Boolean) {

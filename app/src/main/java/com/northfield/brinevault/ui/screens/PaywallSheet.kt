@@ -46,7 +46,6 @@ fun PaywallBottomSheet(
     onDismiss: () -> Unit,
 ) {
     val activity = LocalContext.current as? Activity
-
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -57,99 +56,68 @@ fun PaywallBottomSheet(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.paywall_title),
-                style = MaterialTheme.typography.headlineSmall,
-            )
+            Text(text = stringResource(R.string.paywall_title), style = MaterialTheme.typography.headlineSmall)
             Text(
                 text = stringResource(R.string.paywall_subtitle),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
+                style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
             )
-
-            PlanOptionCard(
-                plan = ProPlan.YEARLY,
-                label = stringResource(R.string.paywall_plan_yearly),
-                price = billing.formattedPrices[ProPlan.YEARLY] ?: ProPlan.YEARLY.fallbackPrice,
-                badgeText = stringResource(R.string.paywall_plan_yearly_badge),
-                selected = billing.selectedPlan == ProPlan.YEARLY,
-                onClick = { onEvent(BrineUiEvent.SelectProPlan(ProPlan.YEARLY)) },
-                tag = "paywall_plan_yearly",
-            )
-
-            PlanOptionCard(
-                plan = ProPlan.MONTHLY,
-                label = stringResource(R.string.paywall_plan_monthly),
-                price = billing.formattedPrices[ProPlan.MONTHLY] ?: ProPlan.MONTHLY.fallbackPrice,
-                badgeText = null,
-                selected = billing.selectedPlan == ProPlan.MONTHLY,
-                onClick = { onEvent(BrineUiEvent.SelectProPlan(ProPlan.MONTHLY)) },
-                tag = "paywall_plan_monthly",
-            )
-
-            PlanOptionCard(
-                plan = ProPlan.LIFETIME,
-                label = stringResource(R.string.paywall_plan_lifetime),
-                price = billing.formattedPrices[ProPlan.LIFETIME] ?: ProPlan.LIFETIME.fallbackPrice,
-                badgeText = null,
-                selected = billing.selectedPlan == ProPlan.LIFETIME,
-                onClick = { onEvent(BrineUiEvent.SelectProPlan(ProPlan.LIFETIME)) },
-                tag = "paywall_plan_lifetime",
-            )
-
+            PaywallPlanOptions(billing = billing, onSelect = { onEvent(BrineUiEvent.SelectProPlan(it)) })
             billing.statusMessage?.let { msg ->
                 Text(
                     text = msg,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.secondary,
-                    ),
+                    style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.secondary),
                 )
             }
-
             Button(
-                onClick = {
-                    if (activity != null) {
-                        onEvent(BrineUiEvent.PurchaseSelectedPlan(activity))
-                    }
-                },
+                onClick = { activity?.let { onEvent(BrineUiEvent.PurchaseSelectedPlan(it)) } },
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.paywall_subscribe_cta))
-            }
-
+            ) { Text(stringResource(R.string.paywall_subscribe_cta)) }
             OutlinedButton(
                 onClick = { onEvent(BrineUiEvent.SetDebugProPreview(true)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("paywall_test_preview_btn"),
-            ) {
-                Text(stringResource(R.string.paywall_test_preview_cta))
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+                modifier = Modifier.fillMaxWidth().testTag("paywall_test_preview_btn"),
+            ) { Text(stringResource(R.string.paywall_test_preview_cta)) }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(
                     onClick = { onEvent(BrineUiEvent.RestorePurchases) },
                     modifier = Modifier.testTag("paywall_restore_btn"),
-                ) {
-                    Text(stringResource(R.string.paywall_restore_cta))
-                }
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.common_close))
-                }
+                ) { Text(stringResource(R.string.paywall_restore_cta)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
             }
-
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
+private fun PaywallPlanOptions(billing: BillingUiState, onSelect: (ProPlan) -> Unit) {
+    PlanOptionCard(
+        label = stringResource(R.string.paywall_plan_yearly),
+        price = billing.formattedPrices[ProPlan.YEARLY] ?: ProPlan.YEARLY.fallbackPrice,
+        badgeText = stringResource(R.string.paywall_plan_yearly_badge),
+        selected = billing.selectedPlan == ProPlan.YEARLY,
+        onClick = { onSelect(ProPlan.YEARLY) },
+        tag = "paywall_plan_yearly",
+    )
+    PlanOptionCard(
+        label = stringResource(R.string.paywall_plan_monthly),
+        price = billing.formattedPrices[ProPlan.MONTHLY] ?: ProPlan.MONTHLY.fallbackPrice,
+        badgeText = null,
+        selected = billing.selectedPlan == ProPlan.MONTHLY,
+        onClick = { onSelect(ProPlan.MONTHLY) },
+        tag = "paywall_plan_monthly",
+    )
+    PlanOptionCard(
+        label = stringResource(R.string.paywall_plan_lifetime),
+        price = billing.formattedPrices[ProPlan.LIFETIME] ?: ProPlan.LIFETIME.fallbackPrice,
+        badgeText = null,
+        selected = billing.selectedPlan == ProPlan.LIFETIME,
+        onClick = { onSelect(ProPlan.LIFETIME) },
+        tag = "paywall_plan_lifetime",
+    )
+}
+
+@Composable
 private fun PlanOptionCard(
-    plan: ProPlan,
     label: String,
     price: String,
     badgeText: String?,
@@ -170,15 +138,10 @@ private fun PlanOptionCard(
                 MaterialTheme.colorScheme.surfaceContainer
             },
         ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(tag)
-            .clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().testTag(tag).clickable(onClick = onClick),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -186,9 +149,7 @@ private fun PlanOptionCard(
                 Text(text = label, style = MaterialTheme.typography.titleMedium)
                 Text(
                     text = price,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        color = MaterialTheme.colorScheme.primary,
-                    ),
+                    style = MaterialTheme.typography.labelLarge.copy(color = MaterialTheme.colorScheme.primary),
                 )
             }
             if (badgeText != null) {

@@ -61,7 +61,7 @@ import com.northfield.brinevault.ui.components.JarAcidificationCanvas
 import com.northfield.brinevault.ui.theme.TabularMetricStyle
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
 fun JarDetailBottomSheet(
     jar: FermentJarEntity,
@@ -69,21 +69,13 @@ fun JarDetailBottomSheet(
     onEvent: (BrineUiEvent) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
     var showPhDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
-
-    val now = System.currentTimeMillis()
-    val currentDay = BurpScheduleEngine.dayNumber(jar.startedAtMillis, now)
+    val currentDay = BurpScheduleEngine.dayNumber(jar.startedAtMillis, System.currentTimeMillis())
     val fermentType = FermentType.entries.firstOrNull { it.name == jar.fermentType } ?: FermentType.KIMCHI
     val measuredByDay = phLogs.associate { it.dayNumber to it.phValue }
     val curve = remember(jar.id, phLogs.size, jar.ambientTempC) {
-        PhSafetyMonitor.buildAcidificationCurve(
-            fermentType = fermentType,
-            ambientTempC = jar.ambientTempC,
-            targetDays = jar.targetDays,
-            measuredPhByDay = measuredByDay,
-        )
+        PhSafetyMonitor.buildAcidificationCurve(fermentType, jar.ambientTempC, jar.targetDays, measuredByDay)
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -96,10 +88,7 @@ fun JarDetailBottomSheet(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = jar.name,
-                style = MaterialTheme.typography.headlineSmall,
-            )
+            Text(text = jar.name, style = MaterialTheme.typography.headlineSmall)
             Text(
                 text = String.format(
                     Locale.US,
@@ -112,100 +101,28 @@ fun JarDetailBottomSheet(
                 ),
                 style = TabularMetricStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
             )
-
             PhSafetyStatusBanner(currentPh = jar.currentPh)
-
-            Text(
-                text = stringResource(R.string.jar_detail_canvas_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
+            Text(text = stringResource(R.string.jar_detail_canvas_title), style = MaterialTheme.typography.titleMedium)
             Text(
                 text = stringResource(R.string.jar_detail_canvas_hint),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
+                style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
             )
-
             JarAcidificationCanvas(
                 curvePoints = curve,
                 currentDay = currentDay,
                 salinityPercent = jar.targetSalinityPercent,
                 measuredDays = measuredByDay.keys,
             )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Button(
-                    onClick = { onEvent(BrineUiEvent.RecordBurp(jar.id)) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("jar_detail_burp_btn"),
-                ) {
-                    Icon(Icons.Outlined.Air, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.jar_burp_now))
-                }
-                FilledTonalButton(
-                    onClick = { showPhDialog = true },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("jar_detail_log_ph_btn"),
-                ) {
-                    Icon(Icons.Outlined.Science, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.jar_detail_log_ph))
-                }
-            }
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        val label = buildShareLabel(jar, currentDay)
-                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, label)
-                        }
-                        context.startActivity(Intent.createChooser(shareIntent, jar.name))
-                    },
-                    modifier = Modifier.testTag("jar_detail_share_btn"),
-                ) {
-                    Icon(Icons.Outlined.Share, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.jar_detail_share_label))
-                }
-
-                OutlinedButton(
-                    onClick = { onEvent(BrineUiEvent.ExportSafetyPdf(jar.id)) },
-                    modifier = Modifier.testTag("jar_detail_pdf_btn"),
-                ) {
-                    Icon(Icons.Outlined.PictureAsPdf, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.jar_detail_export_pdf))
-                }
-
-                OutlinedButton(
-                    onClick = { onEvent(BrineUiEvent.ToggleArchive(jar.id)) },
-                ) {
-                    Icon(Icons.Outlined.Archive, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.jar_detail_archive))
-                }
-
-                OutlinedButton(
-                    onClick = { showDeleteConfirm = true },
-                    modifier = Modifier.testTag("jar_detail_delete_btn"),
-                ) {
-                    Icon(Icons.Outlined.DeleteOutline, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.jar_detail_delete))
-                }
-            }
-
+            JarPrimaryActionRow(
+                onBurp = { onEvent(BrineUiEvent.RecordBurp(jar.id)) },
+                onLogPh = { showPhDialog = true },
+            )
+            JarSecondaryActions(
+                jar = jar,
+                currentDay = currentDay,
+                onEvent = onEvent,
+                onDeleteRequest = { showDeleteConfirm = true },
+            )
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
@@ -219,32 +136,79 @@ fun JarDetailBottomSheet(
             },
         )
     }
-
     if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = { Text(stringResource(R.string.jar_detail_delete_confirm_title)) },
-            text = {
-                Column(modifier = Modifier.semantics { testTagsAsResourceId = true }) {
-                    Text(stringResource(R.string.jar_detail_delete_confirm_body, jar.name))
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteConfirm = false
-                        onEvent(BrineUiEvent.DeleteJar(jar.id))
-                    },
-                ) {
-                    Text(stringResource(R.string.common_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
+        DeleteJarConfirmDialog(
+            jarName = jar.name,
+            onDismiss = { showDeleteConfirm = false },
+            onConfirm = {
+                showDeleteConfirm = false
+                onEvent(BrineUiEvent.DeleteJar(jar.id))
             },
         )
+    }
+}
+
+@Composable
+private fun JarPrimaryActionRow(onBurp: () -> Unit, onLogPh: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = onBurp, modifier = Modifier.weight(1f).testTag("jar_detail_burp_btn")) {
+            Icon(Icons.Outlined.Air, contentDescription = null)
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(stringResource(R.string.jar_burp_now))
+        }
+        FilledTonalButton(onClick = onLogPh, modifier = Modifier.weight(1f).testTag("jar_detail_log_ph_btn")) {
+            Icon(Icons.Outlined.Science, contentDescription = null)
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(stringResource(R.string.jar_detail_log_ph))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun JarSecondaryActions(
+    jar: FermentJarEntity,
+    currentDay: Int,
+    onEvent: (BrineUiEvent) -> Unit,
+    onDeleteRequest: () -> Unit,
+) {
+    val context = LocalContext.current
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedButton(
+            onClick = {
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, buildShareLabel(jar, currentDay))
+                }
+                context.startActivity(Intent.createChooser(shareIntent, jar.name))
+            },
+            modifier = Modifier.testTag("jar_detail_share_btn"),
+        ) {
+            Icon(Icons.Outlined.Share, contentDescription = null)
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(stringResource(R.string.jar_detail_share_label))
+        }
+        OutlinedButton(
+            onClick = { onEvent(BrineUiEvent.ExportSafetyPdf(jar.id)) },
+            modifier = Modifier.testTag("jar_detail_pdf_btn"),
+        ) {
+            Icon(Icons.Outlined.PictureAsPdf, contentDescription = null)
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(stringResource(R.string.jar_detail_export_pdf))
+        }
+        OutlinedButton(onClick = { onEvent(BrineUiEvent.ToggleArchive(jar.id)) }) {
+            Icon(Icons.Outlined.Archive, contentDescription = null)
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(stringResource(R.string.jar_detail_archive))
+        }
+        OutlinedButton(onClick = onDeleteRequest, modifier = Modifier.testTag("jar_detail_delete_btn")) {
+            Icon(Icons.Outlined.DeleteOutline, contentDescription = null)
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(stringResource(R.string.jar_detail_delete))
+        }
     }
 }
 
@@ -287,15 +251,12 @@ private fun LogPhDialog(
 ) {
     var phInput by remember { mutableStateOf("4.15") }
     var notesInput by remember { mutableStateOf("") }
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.ph_dialog_title)) },
         text = {
             Column(
-                modifier = Modifier
-                    .semantics { testTagsAsResourceId = true }
-                    .testTag("ph_dialog_root"),
+                modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("ph_dialog_root"),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OutlinedTextField(
@@ -304,37 +265,46 @@ private fun LogPhDialog(
                     label = { Text(stringResource(R.string.ph_dialog_value_label)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("ph_value_input"),
+                    modifier = Modifier.fillMaxWidth().testTag("ph_value_input"),
                 )
                 OutlinedTextField(
                     value = notesInput,
                     onValueChange = { notesInput = it },
                     label = { Text(stringResource(R.string.ph_dialog_notes_label)) },
                     singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("ph_notes_input"),
+                    modifier = Modifier.fillMaxWidth().testTag("ph_notes_input"),
                 )
             }
         },
         confirmButton = {
             Button(
-                onClick = {
-                    val value = phInput.toDoubleOrNull()?.coerceIn(2.0, 8.0) ?: 4.2
-                    onSave(value, notesInput)
-                },
+                onClick = { onSave(phInput.toDoubleOrNull()?.coerceIn(2.0, 8.0) ?: 4.2, notesInput) },
                 modifier = Modifier.testTag("ph_save_btn"),
-            ) {
-                Text(stringResource(R.string.ph_dialog_save))
-            }
+            ) { Text(stringResource(R.string.ph_dialog_save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.common_cancel))
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        },
+    )
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun DeleteJarConfirmDialog(
+    jarName: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.jar_detail_delete_confirm_title)) },
+        text = {
+            Column(modifier = Modifier.semantics { testTagsAsResourceId = true }) {
+                Text(stringResource(R.string.jar_detail_delete_confirm_body, jarName))
             }
         },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.common_confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 

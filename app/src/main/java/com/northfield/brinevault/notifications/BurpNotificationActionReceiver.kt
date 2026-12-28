@@ -20,7 +20,6 @@ class BurpNotificationActionReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val repo = FermentRepository(
-                    context = appContext,
                     database = BrineVaultDatabase.getInstance(appContext),
                     onScheduleBurp = { id, nextDue ->
                         BurpScheduler.scheduleJarBurp(appContext, id, nextDue)

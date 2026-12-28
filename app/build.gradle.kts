@@ -13,11 +13,12 @@ if (file("google-services.json").exists()) {
 }
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
-val keystoreProperties = Properties().apply {
-    if (keystorePropertiesFile.exists()) {
-        keystorePropertiesFile.inputStream().use { load(it) }
+val keystoreProperties =
+    Properties().apply {
+        if (keystorePropertiesFile.exists()) {
+            keystorePropertiesFile.inputStream().use { load(it) }
+        }
     }
-}
 
 android {
     namespace = "com.northfield.brinevault"
@@ -41,14 +42,15 @@ android {
         create("release") {
             val envStorePath = System.getenv("PLAY_KEYSTORE_PATH")
             val propStorePath = keystoreProperties.getProperty("storeFile")
-            val resolvedFile = when {
-                !envStorePath.isNullOrBlank() -> {
-                    val direct = file(envStorePath)
-                    if (direct.exists()) direct else rootProject.file(envStorePath)
+            val resolvedFile =
+                when {
+                    !envStorePath.isNullOrBlank() -> {
+                        val direct = file(envStorePath)
+                        if (direct.exists()) direct else rootProject.file(envStorePath)
+                    }
+                    !propStorePath.isNullOrBlank() -> rootProject.file(propStorePath)
+                    else -> null
                 }
-                !propStorePath.isNullOrBlank() -> rootProject.file(propStorePath)
-                else -> null
-            }
             if (resolvedFile != null && resolvedFile.exists()) {
                 storeFile = resolvedFile
                 storePassword = System.getenv("PLAY_KEYSTORE_PASSWORD")
@@ -122,11 +124,9 @@ android {
 
     packaging {
         resources {
-            excludes += setOf(
-                "/META-INF/{AL2.0,LGPL2.1}",
-                "/META-INF/LICENSE*",
-                "/META-INF/NOTICE*",
-            )
+            excludes.add("/META-INF/{AL2.0,LGPL2.1}")
+            excludes.add("/META-INF/LICENSE*")
+            excludes.add("/META-INF/NOTICE*")
         }
     }
 }
