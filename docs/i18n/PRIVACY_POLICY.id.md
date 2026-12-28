@@ -18,4 +18,4 @@ Saat menggunakan fitur AI Surface & pH Check, foto sampel toples Anda dapat dipr
 • **Internet:** Diperlukan semata-mata untuk sinkronisasi cloud opsional atau verifikasi pembelian Pro.
 
 ## 5. Hubungi Kami
-Jika ada pertanyaan mengenai kebijakan privasi ini, silakan hubungi kami di: **maanindersinghsidhu@gmail.com**.
+Jika ada pertanyaan mengenai kebijakan privasi ini, silakan hubungi kami di: **support@northfieldsoftware.co.uk**.

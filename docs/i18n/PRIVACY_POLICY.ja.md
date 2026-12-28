@@ -1,7 +1,7 @@
 # BrineVault プライバシーポリシー
 
 発効日: 2026年12月28日  
-開発者: Northfield Software LTD (`maanindersinghsidhu@gmail.com`)
+開発者: Northfield Software LTD (`support@northfieldsoftware.co.uk`)
 
 ## 1. ローカルファーストストレージ
 BrineVault は、Android Room と DataStore を使用して、発酵ジャー、塩分計算式、げっぷログ、pH測定値をデバイス上にローカル保存します。アカウント作成なしで、すべての計算機、ジャートラッキング、げっぷリマインダー、CSV/JSONエクスポート、ホーム画面ウィジェットを完全にオフラインでご利用いただけます。
@@ -15,4 +15,4 @@ BrineVault は、Android Room と DataStore を使用して、発酵ジャー、
 - **Google Play Billing:** サブスクリプションおよび買い切り版の購入は Google Play が直接処理するため、BrineVault が決済カード情報を保存することはありません。
 
 ## 4. データの削除と連絡先
-いつでもローカルのジャーを削除したり、サインアウトしたり、`maanindersinghsidhu@gmail.com` にメールを送信してクラウドアカウントの削除を依頼することができます。
+いつでもローカルのジャーを削除したり、サインアウトしたり、`support@northfieldsoftware.co.uk` にメールを送信してクラウドアカウントの削除を依頼することができます。

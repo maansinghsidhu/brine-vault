@@ -1,7 +1,7 @@
 # BrineVault 隐私政策
 
 生效日期：2026 年 12 月 28 日  
-开发者：Northfield Software LTD (`maanindersinghsidhu@gmail.com`)
+开发者：Northfield Software LTD (`support@northfieldsoftware.co.uk`)
 
 ## 1. 本地优先存储
 BrineVault 使用 Android Room 和 DataStore 在您的设备本地存储发酵罐、盐度公式、排气日志和 pH 读数。您可以完全离线使用所有核心计算器、发酵罐追踪、排气提醒、CSV/JSON 导出和桌面小组件，无需任何账号。
@@ -15,4 +15,4 @@ BrineVault 使用 Android Room 和 DataStore 在您的设备本地存储发酵�
 - **Google Play 计费：** 订阅和永久买断均由 Google Play 直接处理；BrineVault 绝不存储支付卡号信息。
 
 ## 4. 数据删除与联系方式
-您可以随时在本地删除任何发酵罐、退出登录，或通过发送电子邮件至 `maanindersinghsidhu@gmail.com` 请求删除云端账号。
+您可以随时在本地删除任何发酵罐、退出登录，或通过发送电子邮件至 `support@northfieldsoftware.co.uk` 请求删除云端账号。

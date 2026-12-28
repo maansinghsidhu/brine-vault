@@ -18,4 +18,4 @@ Yüzey ve pH AI Kontrolü özelliği kullanılırken, kavanoz fotoğrafınız ka
 • **İnternet:** Yalnızca bulut senkronizasyonu veya Pro satın alma doğrulaması için gereklidir.
 
 ## 5. İletişim
-Bu gizlilik politikası hakkında sorularınız için bizimle iletişime geçin: **maanindersinghsidhu@gmail.com**.
+Bu gizlilik politikası hakkında sorularınız için bizimle iletişime geçin: **support@northfieldsoftware.co.uk**.

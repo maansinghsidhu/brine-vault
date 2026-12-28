@@ -1,7 +1,7 @@
 # Política de Privacidad de BrineVault
 
 Fecha de vigencia: 28 de diciembre de 2026  
-Desarrollador: Northfield Software LTD (`maanindersinghsidhu@gmail.com`)
+Desarrollador: Northfield Software LTD (`support@northfieldsoftware.co.uk`)
 
 ## 1. Almacenamiento Local
 BrineVault almacena tus tarros de fermentación, fórmulas de salinidad, registros de ventilación y lecturas de pH localmente en tu dispositivo utilizando Android Room y DataStore. Puedes usar todas las calculadoras principales, seguimiento de tarros, recordatorios de ventilación, exportación CSV/JSON y el widget de pantalla de inicio completamente sin conexión y sin necesidad de cuenta.
@@ -15,4 +15,4 @@ BrineVault almacena tus tarros de fermentación, fórmulas de salinidad, registr
 - **Google Play Billing:** Las suscripciones y desbloqueos vitalicios son procesados directamente por Google Play; BrineVault nunca almacena datos de tarjetas de pago.
 
 ## 4. Eliminación de Datos y Contacto
-Puedes eliminar cualquier tarro localmente, cerrar sesión en cualquier momento o solicitar la eliminación de tu cuenta en la nube enviando un correo a `maanindersinghsidhu@gmail.com`.
+Puedes eliminar cualquier tarro localmente, cerrar sesión en cualquier momento o solicitar la eliminación de tu cuenta en la nube enviando un correo a `support@northfieldsoftware.co.uk`.

@@ -1,7 +1,7 @@
 # BrineVault Datenschutzrichtlinie
 
 Datum des Inkrafttretens: 28. Dezember 2026  
-Entwickler: Northfield Software LTD (`maanindersinghsidhu@gmail.com`)
+Entwickler: Northfield Software LTD (`support@northfieldsoftware.co.uk`)
 
 ## 1. Lokale Speicherung
 BrineVault speichert deine Gärgläser, Salinitätsformeln, Entlüftungsprotokolle und pH-Messungen lokal auf deinem Gerät mithilfe von Android Room und DataStore. Du kannst alle Kernrechner, Glasverfolgung, Entlüftungserinnerungen, CSV/JSON-Export und das Startbildschirm-Widget komplett offline und ohne Konto verwenden.
@@ -15,4 +15,4 @@ BrineVault speichert deine Gärgläser, Salinitätsformeln, Entlüftungsprotokol
 - **Google Play Billing:** Abonnements und lebenslange Freischaltungen werden direkt von Google Play abgewickelt; BrineVault speichert niemals Zahlungskartendaten.
 
 ## 4. Datenlöschung & Kontakt
-Du kannst jedes Glas lokal löschen, dich jederzeit abmelden oder die Löschung deines Cloud-Kontos per E-Mail an `maanindersinghsidhu@gmail.com` anfordern.
+Du kannst jedes Glas lokal löschen, dich jederzeit abmelden oder die Löschung deines Cloud-Kontos per E-Mail an `support@northfieldsoftware.co.uk` anfordern.

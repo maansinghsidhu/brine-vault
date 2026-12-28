@@ -1,7 +1,7 @@
 # Informativa sulla Privacy di BrineVault
 
 Data di entrata in vigore: 28 dicembre 2026  
-Sviluppatore: Northfield Software LTD (`maanindersinghsidhu@gmail.com`)
+Sviluppatore: Northfield Software LTD (`support@northfieldsoftware.co.uk`)
 
 ## 1. Archiviazione Locale (Local-First)
 BrineVault memorizza i tuoi barattoli di fermentazione, formule di salinità, registri di sfiato e letture di pH localmente sul tuo dispositivo tramite Android Room e DataStore. Puoi utilizzare tutti i calcolatori, il tracciamento dei barattoli, i promemoria di sfiato, l'esportazione CSV/JSON e il widget della schermata iniziale completamente offline senza alcun account richiesto.
@@ -15,4 +15,4 @@ BrineVault memorizza i tuoi barattoli di fermentazione, formule di salinità, re
 - **Google Play Billing:** Gli abbonamenti e gli sblocchi a vita sono elaborati direttamente da Google Play; BrineVault non memorizza mai i dettagli delle carte di pagamento.
 
 ## 4. Cancellazione dei Dati e Contatti
-Puoi eliminare qualsiasi barattolo localmente, uscire dall'account in qualsiasi momento o richiedere la cancellazione dell'account cloud inviando un'e-mail a `maanindersinghsidhu@gmail.com`.
+Puoi eliminare qualsiasi barattolo localmente, uscire dall'account in qualsiasi momento o richiedere la cancellazione dell'account cloud inviando un'e-mail a `support@northfieldsoftware.co.uk`.

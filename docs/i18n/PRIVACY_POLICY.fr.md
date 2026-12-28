@@ -1,7 +1,7 @@
 # Politique de Confidentialité de BrineVault
 
 Date d'entrée en vigueur : 28 décembre 2026  
-Développeur : Northfield Software LTD (`maanindersinghsidhu@gmail.com`)
+Développeur : Northfield Software LTD (`support@northfieldsoftware.co.uk`)
 
 ## 1. Stockage Local
 BrineVault stocke vos bocaux de fermentation, vos formules de salinité, vos journaux de dégagement et vos lectures de pH localement sur votre appareil à l'aide d'Android Room et DataStore. Vous pouvez utiliser tous les calculateurs, le suivi des bocaux, les rappels de rot, l'export CSV/JSON et le widget d'écran d'accueil entièrement hors ligne et sans compte requis.
@@ -15,4 +15,4 @@ BrineVault stocke vos bocaux de fermentation, vos formules de salinité, vos jou
 - **Google Play Billing :** Les abonnements et déblocages à vie sont traités directement par Google Play ; BrineVault ne stocke jamais les détails de cartes bancaires.
 
 ## 4. Suppression des Données et Contact
-Vous pouvez supprimer n'importe quel bocal localement, vous déconnecter à tout moment ou demander la suppression de votre compte cloud en envoyant un e-mail à `maanindersinghsidhu@gmail.com`.
+Vous pouvez supprimer n'importe quel bocal localement, vous déconnecter à tout moment ou demander la suppression de votre compte cloud en envoyant un e-mail à `support@northfieldsoftware.co.uk`.

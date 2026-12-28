@@ -1,7 +1,7 @@
 # BrineVault 개인정보 처리방침
 
 시행일: 2026년 12월 28일  
-개발자: Northfield Software LTD (`maanindersinghsidhu@gmail.com`)
+개발자: Northfield Software LTD (`support@northfieldsoftware.co.uk`)
 
 ## 1. 로컬 우선 저장소
 BrineVault는 Android Room 및 DataStore를 사용하여 발효 용기, 염도 공식, 가스 배출 로그, pH 측정값을 기기에 로컬로 저장합니다. 계정 생성 없이 모든 계산기, 용기 추적, 가스 배출 알림, CSV/JSON 내보내기 및 홈 화면 위젯을 완전 오프라인으로 사용할 수 있습니다.
@@ -15,4 +15,4 @@ BrineVault는 Android Room 및 DataStore를 사용하여 발효 용기, 염도 �
 - **Google Play Billing:** 구독 및 평생 소장 구매는 Google Play에서 직접 처리하며, BrineVault는 결제 카드 정보를 절대 저장하지 않습니다.
 
 ## 4. 데이터 삭제 및 연락처
-언제든지 로컬에서 용기를 삭제하거나, 로그아웃하거나, `maanindersinghsidhu@gmail.com`으로 이메일을 보내 클라우드 계정 삭제를 요청할 수 있습니다.
+언제든지 로컬에서 용기를 삭제하거나, 로그아웃하거나, `support@northfieldsoftware.co.uk`으로 이메일을 보내 클라우드 계정 삭제를 요청할 수 있습니다.
