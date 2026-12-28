@@ -368,21 +368,6 @@ private class BrineVaultCloudHandler(
         }
     }
 
-    private fun readBoundedBytes(stream: InputStream): ByteArray? {
-        val maxBytes = 2 * 1024 * 1024
-        val buffer = ByteArray(8192)
-        val out = ByteArrayOutputStream()
-        var total = 0
-        while (true) {
-            val read = stream.read(buffer)
-            if (read <= 0) break
-            total += read
-            if (total > maxBytes) return null
-            out.write(buffer, 0, read)
-        }
-        return out.toByteArray()
-    }
-
     private fun handleCloudSignIn(activity: Activity) {
         core.scope.launch {
             state.cloudState.update { it.copy(isSyncing = true) }
@@ -422,6 +407,21 @@ private class BrineVaultCloudHandler(
             }
         }
     }
+}
+
+private fun readBoundedBytes(stream: InputStream): ByteArray? {
+    val maxBytes = 2 * 1024 * 1024
+    val buffer = ByteArray(8192)
+    val out = ByteArrayOutputStream()
+    var total = 0
+    while (true) {
+        val read = stream.read(buffer)
+        if (read <= 0) break
+        total += read
+        if (total > maxBytes) return null
+        out.write(buffer, 0, read)
+    }
+    return out.toByteArray()
 }
 
 @Suppress("DEPRECATION")
