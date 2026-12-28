@@ -10,8 +10,8 @@ import com.northfield.brinevault.domain.ExportJarRecord
 import com.northfield.brinevault.domain.FermentType
 import com.northfield.brinevault.domain.SalinityCalculator
 import com.northfield.brinevault.domain.SaltingMethod
-import kotlinx.coroutines.flow.Flow
 import java.util.UUID
+import kotlinx.coroutines.flow.Flow
 
 data class CreateJarRequest(
     val name: String,

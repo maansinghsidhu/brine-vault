@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.ExperimentalComposeUiApi
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
@@ -61,7 +60,7 @@ import com.northfield.brinevault.ui.components.JarAcidificationCanvas
 import com.northfield.brinevault.ui.theme.TabularMetricStyle
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JarDetailBottomSheet(
     jar: FermentJarEntity,
@@ -243,7 +242,6 @@ private fun PhSafetyStatusBanner(currentPh: Double?) {
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun LogPhDialog(
     onDismiss: () -> Unit,
@@ -288,7 +286,6 @@ private fun LogPhDialog(
     )
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun DeleteJarConfirmDialog(
     jarName: String,

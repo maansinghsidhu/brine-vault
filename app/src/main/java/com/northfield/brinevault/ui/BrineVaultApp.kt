@@ -36,7 +36,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.ExperimentalComposeUiApi
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
@@ -52,7 +51,6 @@ import com.northfield.brinevault.ui.screens.VaultScreen
 import com.northfield.brinevault.ui.theme.TabularMetricStyle
 import java.io.File
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun BrineVaultApp(
     state: BrineVaultUiState,

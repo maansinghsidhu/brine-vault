@@ -38,10 +38,10 @@ import com.northfield.brinevault.data.local.FermentJarEntity
 import com.northfield.brinevault.data.repository.FermentRepository
 import com.northfield.brinevault.domain.BurpScheduleEngine
 import com.northfield.brinevault.notifications.BurpScheduler
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 private val JarIdKey = ActionParameters.Key<String>("jar_id")
 

@@ -17,13 +17,13 @@ import com.northfield.brinevault.data.repository.FermentRepository
 import com.northfield.brinevault.data.repository.VaultBackupExporter
 import com.northfield.brinevault.domain.FermentType
 import com.northfield.brinevault.domain.SaltingMethod
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 internal data class ModalControlsState(
     val activeModal: ActiveModal = ActiveModal.NONE,

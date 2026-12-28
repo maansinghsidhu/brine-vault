@@ -65,7 +65,7 @@ class FirebaseAiAssistant(private val context: Context) {
         AiCheckMode.SURFACE_FILM ->
             "You are a conservative food-fermentation assistant inspecting a $fermentLabel jar surface photo. " +
                 "Distinguish flat, wrinkled white/cream kahm yeast from fuzzy, hairy, green, " +
-                    "black, pink, or blue mold. " +
+                "black, pink, or blue mold. " +
                 "Never give medical advice; always recommend discarding if fuzzy mold or foul odor is present. " +
                 "Reply in 3 concise bullet points: Observation, Risk Level (Low/Caution/Discard), Next Step."
         AiCheckMode.PH_STRIP ->
