@@ -40,21 +40,27 @@ internal class BrineControllerState(cloudSync: VaultCloudSyncRepository) {
     val modalState = MutableStateFlow(ModalControlsState())
 }
 
-internal class BrineServices(
+internal class BrineCoreDeps(
     val appContext: Context,
     val scope: CoroutineScope,
     val repository: FermentRepository,
     val backupExporter: VaultBackupExporter,
+)
+
+internal class BrineCloudDeps(
     val prefsStore: UserPreferencesStore,
     val billingManager: BillingManager,
     val aiAssistant: FirebaseAiAssistant,
     val cloudSync: VaultCloudSyncRepository,
 )
 
-internal class BrineActionController(services: BrineServices) {
-    val state = BrineControllerState(services.cloudSync)
-    private val jarHandler = BrineJarActionHandler(services, state)
-    private val cloudHandler = BrineVaultCloudHandler(services, state)
+internal class BrineActionController(
+    core: BrineCoreDeps,
+    cloud: BrineCloudDeps,
+) {
+    val state = BrineControllerState(cloud.cloudSync)
+    private val jarHandler = BrineJarActionHandler(core, cloud, state)
+    private val cloudHandler = BrineVaultCloudHandler(core, cloud, state)
 
     fun handle(event: BrineUiEvent, currentSnapshot: BrineVaultUiState) {
         if (!jarHandler.tryHandle(event)) {
@@ -64,7 +70,8 @@ internal class BrineActionController(services: BrineServices) {
 }
 
 private class BrineJarActionHandler(
-    private val services: BrineServices,
+    private val core: BrineCoreDeps,
+    private val cloud: BrineCloudDeps,
     private val state: BrineControllerState,
 ) {
     fun tryHandle(event: BrineUiEvent): Boolean =
@@ -76,7 +83,7 @@ private class BrineJarActionHandler(
             true
         }
         is BrineUiEvent.SelectMilestone -> {
-            services.scope.launch { services.prefsStore.setSelectedMilestoneId(event.filter.id) }
+            core.scope.launch { cloud.prefsStore.setSelectedMilestoneId(event.filter.id) }
             true
         }
         is BrineUiEvent.OpenModal -> {
@@ -100,8 +107,8 @@ private class BrineJarActionHandler(
 
     private fun tryHandleJarOrCalc(event: BrineUiEvent): Boolean = when (event) {
         BrineUiEvent.CreateSampleKimchi -> {
-            services.scope.launch {
-                val jar = services.repository.createSampleKimchiJar()
+            core.scope.launch {
+                val jar = core.repository.createSampleKimchiJar()
                 state.modalState.update { it.copy(snackbarMessage = "${jar.name} added") }
             }
             true
@@ -119,15 +126,15 @@ private class BrineJarActionHandler(
             true
         }
         is BrineUiEvent.ToggleArchive -> {
-            services.scope.launch {
-                services.repository.toggleArchive(event.jarId)
+            core.scope.launch {
+                core.repository.toggleArchive(event.jarId)
                 state.modalState.update { it.copy(activeModal = ActiveModal.NONE, activeJarDetailId = null) }
             }
             true
         }
         is BrineUiEvent.DeleteJar -> {
-            services.scope.launch {
-                services.repository.deleteJar(event.jarId)
+            core.scope.launch {
+                core.repository.deleteJar(event.jarId)
                 state.modalState.update {
                     it.copy(activeModal = ActiveModal.NONE, activeJarDetailId = null, snackbarMessage = "Jar removed")
                 }
@@ -150,8 +157,8 @@ private class BrineJarActionHandler(
     }
 
     private fun createJar(event: BrineUiEvent.CreateJar) {
-        services.scope.launch {
-            val created = services.repository.createJar(
+        core.scope.launch {
+            val created = core.repository.createJar(
                 CreateJarRequest(
                     name = event.name,
                     fermentType = event.fermentType,
@@ -174,8 +181,8 @@ private class BrineJarActionHandler(
     }
 
     private fun recordBurp(jarId: String) {
-        services.scope.launch {
-            services.repository.recordBurp(jarId)?.let { updated ->
+        core.scope.launch {
+            core.repository.recordBurp(jarId)?.let { updated ->
                 val msg = "Burped ${updated.name} (total ${updated.burpCount})"
                 state.modalState.update { it.copy(snackbarMessage = msg) }
             }
@@ -183,8 +190,8 @@ private class BrineJarActionHandler(
     }
 
     private fun logPh(event: BrineUiEvent.LogPh) {
-        services.scope.launch {
-            services.repository.logPhReading(event.jarId, event.phValue, event.notes)?.let { updated ->
+        core.scope.launch {
+            core.repository.logPhReading(event.jarId, event.phValue, event.notes)?.let { updated ->
                 state.modalState.update { it.copy(snackbarMessage = "Logged pH ${updated.currentPh}") }
             }
         }
@@ -223,7 +230,8 @@ private class BrineJarActionHandler(
 }
 
 private class BrineVaultCloudHandler(
-    private val services: BrineServices,
+    private val core: BrineCoreDeps,
+    private val cloud: BrineCloudDeps,
     private val state: BrineControllerState,
 ) {
     fun handle(event: BrineUiEvent, currentSnapshot: BrineVaultUiState) {
@@ -250,7 +258,7 @@ private class BrineVaultCloudHandler(
             true
         }
         is BrineUiEvent.SetDynamicColor -> {
-            services.scope.launch { services.prefsStore.setUseDynamicColor(event.enabled) }
+            core.scope.launch { cloud.prefsStore.setUseDynamicColor(event.enabled) }
             true
         }
         is BrineUiEvent.SetDebugProPreview -> {
@@ -258,15 +266,15 @@ private class BrineVaultCloudHandler(
             true
         }
         is BrineUiEvent.SelectProPlan -> {
-            services.billingManager.selectPlan(event.plan)
+            cloud.billingManager.selectPlan(event.plan)
             true
         }
         is BrineUiEvent.PurchaseSelectedPlan -> {
-            services.billingManager.launchPurchase(event.activity, snap.billing.selectedPlan)
+            cloud.billingManager.launchPurchase(event.activity, snap.billing.selectedPlan)
             true
         }
         BrineUiEvent.RestorePurchases -> {
-            services.billingManager.restorePurchases()
+            cloud.billingManager.restorePurchases()
             true
         }
         else -> false
@@ -274,23 +282,23 @@ private class BrineVaultCloudHandler(
 
     private fun handleExportOrCloud(event: BrineUiEvent, snap: BrineVaultUiState) {
         when (event) {
-            BrineUiEvent.ExportCsv -> launchExport { services.backupExporter.buildCsvExportFile() to "text/csv" }
+            BrineUiEvent.ExportCsv -> launchExport { core.backupExporter.buildCsvExportFile() to "text/csv" }
             BrineUiEvent.ExportJson -> launchExport {
-                services.backupExporter.buildJsonBackupFile() to "application/json"
+                core.backupExporter.buildJsonBackupFile() to "application/json"
             }
             is BrineUiEvent.ExportSafetyPdf -> exportPdf(event.jarId, snap.billing.isProActive)
             is BrineUiEvent.ImportBackupUri -> handleImportBackup(event.uri)
             is BrineUiEvent.SignInCloud -> handleCloudSignIn(event.activity)
-            BrineUiEvent.SignOutCloud -> state.cloudState.value = services.cloudSync.signOut()
+            BrineUiEvent.SignOutCloud -> state.cloudState.value = cloud.cloudSync.signOut()
             BrineUiEvent.SyncCloudVault -> handleCloudSync(snap)
             else -> Unit
         }
     }
 
     private fun setDebugPro(enabled: Boolean) {
-        services.scope.launch {
-            services.prefsStore.setDebugProPreview(enabled)
-            services.billingManager.setDebugPreviewPro(enabled)
+        core.scope.launch {
+            cloud.prefsStore.setDebugProPreview(enabled)
+            cloud.billingManager.setDebugPreviewPro(enabled)
             if (enabled) {
                 state.modalState.update {
                     it.copy(activeModal = ActiveModal.NONE, snackbarMessage = "Pro Preview enabled")
@@ -300,7 +308,7 @@ private class BrineVaultCloudHandler(
     }
 
     private fun launchExport(block: suspend () -> Pair<File, String>) {
-        services.scope.launch {
+        core.scope.launch {
             val pair = withContext(Dispatchers.IO) { block() }
             state.modalState.update { it.copy(pendingShareFile = pair) }
         }
@@ -312,7 +320,7 @@ private class BrineVaultCloudHandler(
             return
         }
         launchExport {
-            val file = services.backupExporter.buildSafetyPdf(jarId) ?: error("Jar not found")
+            val file = core.backupExporter.buildSafetyPdf(jarId) ?: error("Jar not found")
             file to "application/pdf"
         }
     }
@@ -322,29 +330,29 @@ private class BrineVaultCloudHandler(
             state.modalState.update { it.copy(activeModal = ActiveModal.PAYWALL) }
             return
         }
-        services.scope.launch {
+        core.scope.launch {
             state.aiState.update { it.copy(isAnalyzing = true) }
             val bitmap = if (uri != null) {
-                withContext(Dispatchers.IO) { services.appContext.decodeBitmapSafely(uri) }
+                withContext(Dispatchers.IO) { core.appContext.decodeBitmapSafely(uri) }
             } else {
                 state.aiState.value.selectedPreviewBitmap
             }
             val current = state.aiState.value
-            val result = services.aiAssistant.analyzeJarPhoto(current.mode, bitmap, current.fermentLabel)
+            val result = cloud.aiAssistant.analyzeJarPhoto(current.mode, bitmap, current.fermentLabel)
             state.aiState.update { it.copy(selectedPreviewBitmap = bitmap, isAnalyzing = false, result = result) }
         }
     }
 
     private fun handleImportBackup(uri: Uri) {
-        services.scope.launch {
+        core.scope.launch {
             val bytes = withContext(Dispatchers.IO) {
-                services.appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                core.appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             }
             if (bytes == null) {
                 state.modalState.update { it.copy(snackbarMessage = "Could not read selected backup file") }
                 return@launch
             }
-            val result = withContext(Dispatchers.IO) { services.backupExporter.importBackupBytes(bytes) }
+            val result = withContext(Dispatchers.IO) { core.backupExporter.importBackupBytes(bytes) }
             result.onSuccess { count ->
                 state.modalState.update { it.copy(snackbarMessage = "Imported $count ferment jars") }
             }.onFailure { err ->
@@ -354,9 +362,9 @@ private class BrineVaultCloudHandler(
     }
 
     private fun handleCloudSignIn(activity: Activity) {
-        services.scope.launch {
+        core.scope.launch {
             state.cloudState.update { it.copy(isSyncing = true) }
-            services.cloudSync.signInWithGoogle(activity).onSuccess { nextState ->
+            cloud.cloudSync.signInWithGoogle(activity).onSuccess { nextState ->
                 state.cloudState.value = nextState
             }.onFailure { err ->
                 state.cloudState.update {
@@ -371,17 +379,17 @@ private class BrineVaultCloudHandler(
             state.modalState.update { it.copy(activeModal = ActiveModal.PAYWALL) }
             return
         }
-        services.scope.launch {
+        core.scope.launch {
             state.cloudState.update { it.copy(isSyncing = true, syncStatusMessage = null) }
-            val result = services.cloudSync.syncVault(
+            val result = cloud.cloudSync.syncVault(
                 jars = snap.jars,
                 formulas = snap.formulas,
                 phLogs = snap.allPhLogs,
                 ambientTempDefaultC = snap.prefs.ambientTempDefaultC,
             )
             result.onSuccess { remoteNewer ->
-                services.repository.upsertFromCloud(remoteNewer)
-                services.prefsStore.setLastCloudSyncMillis(System.currentTimeMillis())
+                core.repository.upsertFromCloud(remoteNewer)
+                cloud.prefsStore.setLastCloudSyncMillis(System.currentTimeMillis())
                 state.cloudState.update {
                     it.copy(isSyncing = false, syncStatusMessage = "Synced ${snap.jars.size} jars cleanly")
                 }

@@ -44,7 +44,7 @@ class BrineVaultViewModel @JvmOverloads constructor(
         onWidgetRefresh = { BrineVaultGlanceWidget.refreshAll(appContext) },
     )
     private val controller = BrineActionController(
-        BrineServices(
+        core = BrineCoreDeps(
             appContext = appContext,
             scope = viewModelScope,
             repository = repository,
@@ -53,6 +53,8 @@ class BrineVaultViewModel @JvmOverloads constructor(
                 database = database,
                 onWidgetRefresh = { BrineVaultGlanceWidget.refreshAll(appContext) },
             ),
+        ),
+        cloud = BrineCloudDeps(
             prefsStore = prefsStore,
             billingManager = billingManager,
             aiAssistant = aiAssistant,
