@@ -176,7 +176,12 @@ private fun BrinePresetChips(draft: CalculatorDraftState, onEvent: (BrineUiEvent
 
 @Composable
 private fun BrineResultBanner(result: BrineCalculationResult) {
-    val massText = "${stringResource(R.string.calc_result_mass)}: ${String.format(Locale.US, "%.1f g", result.totalMassGrams)}"
+    val massText = String.format(
+        Locale.US,
+        "%s: %.1f g",
+        stringResource(R.string.calc_result_mass),
+        result.totalMassGrams,
+    )
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         shape = RoundedCornerShape(20.dp),
@@ -189,7 +194,9 @@ private fun BrineResultBanner(result: BrineCalculationResult) {
             )
             Text(
                 text = String.format(Locale.US, "%.1f g", result.saltGrams),
-                style = MaterialTheme.typography.displaySmall.copy(color = MaterialTheme.colorScheme.onPrimaryContainer),
+                style = MaterialTheme.typography.displaySmall.copy(
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
                 modifier = Modifier.testTag("calc_salt_result"),
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -332,7 +339,9 @@ private fun DilutionCalculatorCard(draft: CalculatorDraftState, onEvent: (BrineU
             )
             Text(
                 text = stringResource(R.string.calc_dilution_extra_salt, result.additionalSaltGrams),
-                style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSecondaryContainer),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
             )
         }
     }

@@ -31,6 +31,12 @@ data class CloudAuthState(
     val syncStatusMessage: String? = null,
 )
 
+private data class AuxSyncPayload(
+    val formulas: List<BrineFormulaEntity>,
+    val phLogs: List<PhLogEntity>,
+    val ambientTempDefaultC: Double,
+)
+
 class VaultCloudSyncRepository(context: Context) {
     private val appContext = context.applicationContext
 
@@ -125,7 +131,7 @@ class VaultCloudSyncRepository(context: Context) {
             val userRoot = db.collection("users").document(uid)
             val batch = db.batch()
             stageJarWrites(batch, db, uid, jars)
-            stageAuxWrites(batch, db, uid, formulas, phLogs, ambientTempDefaultC)
+            stageAuxWrites(batch, db, uid, AuxSyncPayload(formulas, phLogs, ambientTempDefaultC))
             batch.commit().await()
 
             val snap = userRoot
@@ -135,7 +141,7 @@ class VaultCloudSyncRepository(context: Context) {
                 .get()
                 .await()
             val localById = jars.associateBy { it.id }
-            snap.documents.mapNotNull { doc -> docToRemoteJarIfNewer(doc, localById) }
+            snap.documents.mapNotNull { doc -> doc.toRemoteJarIfNewer(localById) }
         }
     }
 
@@ -156,52 +162,51 @@ class VaultCloudSyncRepository(context: Context) {
         batch: WriteBatch,
         db: FirebaseFirestore,
         uid: String,
-        formulas: List<BrineFormulaEntity>,
-        phLogs: List<PhLogEntity>,
-        ambientTempDefaultC: Double,
+        payload: AuxSyncPayload,
     ) {
         val userRoot = db.collection("users").document(uid)
         val formulaCol = userRoot.collection("records").document("brine_formulas").collection("items")
-        formulas.filter { !it.isPreset }.forEach { formula ->
+        payload.formulas.filter { !it.isPreset }.forEach { formula ->
             batch.set(formulaCol.document(formula.id), formulaToMap(formula), SetOptions.merge())
         }
         val phCol = userRoot.collection("records").document("ph_check_logs").collection("items")
-        phLogs.take(100).forEach { log ->
+        payload.phLogs.take(100).forEach { log ->
             batch.set(phCol.document(log.id), phLogToMap(log), SetOptions.merge())
         }
         val prefsRef = userRoot.collection("preferences").document("app")
         batch.set(
             prefsRef,
-            mapOf("ambientTempDefaultC" to ambientTempDefaultC, "updatedAtMillis" to System.currentTimeMillis()),
+            mapOf("ambientTempDefaultC" to payload.ambientTempDefaultC, "updatedAtMillis" to System.currentTimeMillis()),
             SetOptions.merge(),
         )
     }
+}
 
-    private fun docToRemoteJarIfNewer(
-        doc: DocumentSnapshot,
-        localById: Map<String, FermentJarEntity>,
-    ): FermentJarEntity? {
-        val id = doc.getString("id") ?: return null
-        val remoteUpdated = doc.getLong("updatedAtMillis") ?: 0L
-        val local = localById[id]
-        if (local != null && local.updatedAtMillis >= remoteUpdated) return null
-        return FermentJarEntity(
-            id = id,
-            name = doc.getString("name") ?: "Ferment Jar",
-            fermentType = doc.getString("fermentType") ?: "KIMCHI",
-            method = doc.getString("method") ?: "DRY_MASH",
-            vegWeightGrams = doc.getDouble("vegWeightGrams") ?: 500.0,
-            waterWeightGrams = doc.getDouble("waterWeightGrams") ?: 0.0,
-            saltGrams = doc.getDouble("saltGrams") ?: 12.5,
-            targetSalinityPercent = doc.getDouble("targetSalinityPercent") ?: 2.5,
-            ambientTempC = doc.getDouble("ambientTempC") ?: 21.0,
-            startedAtMillis = doc.getLong("startedAtMillis") ?: System.currentTimeMillis(),
-            targetDays = (doc.getLong("targetDays") ?: 7L).toInt(),
-            currentPh = doc.getDouble("currentPh"),
-            lastBurpedAtMillis = doc.getLong("lastBurpedAtMillis"),
-            nextBurpDueAtMillis = doc.getLong("nextBurpDueAtMillis") ?: System.currentTimeMillis(),
-            burpCount = (doc.getLong("burpCount") ?: 0L).toInt(),
-            isArchived = doc.getBoolean("isArchived") ?: false,
+private fun DocumentSnapshot.toRemoteJarIfNewer(localById: Map<String, FermentJarEntity>): FermentJarEntity? {
+    val id = getString("id")
+    val remoteUpdated = getLong("updatedAtMillis") ?: 0L
+    val local = id?.let { localById[it] }
+    val shouldTakeRemote = id != null && (local == null || local.updatedAtMillis < remoteUpdated)
+    return if (!shouldTakeRemote) {
+        null
+    } else {
+        FermentJarEntity(
+            id = id!!,
+            name = getString("name") ?: "Ferment Jar",
+            fermentType = getString("fermentType") ?: "KIMCHI",
+            method = getString("method") ?: "DRY_MASH",
+            vegWeightGrams = getDouble("vegWeightGrams") ?: 500.0,
+            waterWeightGrams = getDouble("waterWeightGrams") ?: 0.0,
+            saltGrams = getDouble("saltGrams") ?: 12.5,
+            targetSalinityPercent = getDouble("targetSalinityPercent") ?: 2.5,
+            ambientTempC = getDouble("ambientTempC") ?: 21.0,
+            startedAtMillis = getLong("startedAtMillis") ?: System.currentTimeMillis(),
+            targetDays = (getLong("targetDays") ?: 7L).toInt(),
+            currentPh = getDouble("currentPh"),
+            lastBurpedAtMillis = getLong("lastBurpedAtMillis"),
+            nextBurpDueAtMillis = getLong("nextBurpDueAtMillis") ?: System.currentTimeMillis(),
+            burpCount = (getLong("burpCount") ?: 0L).toInt(),
+            isArchived = getBoolean("isArchived") ?: false,
             updatedAtMillis = remoteUpdated,
         )
     }

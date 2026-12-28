@@ -363,80 +363,122 @@ fun NewJarBottomSheet(
     )
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { testTagsAsResourceId = true }
-                .testTag("new_jar_sheet_root")
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(text = stringResource(R.string.new_jar_title), style = MaterialTheme.typography.headlineSmall)
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(R.string.new_jar_name_label)) },
-                placeholder = { Text(stringResource(R.string.new_jar_name_hint)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("new_jar_name_input"),
-            )
-            NewJarTypeMethodSection(
-                selectedType = selectedType,
-                method = method,
-                onSelectType = { type ->
-                    selectedType = type
-                    method = type.defaultMethod
-                    salinity = type.defaultSalinityPercent
-                    targetDays = type.defaultTargetDays.toString()
-                },
-                onSelectMethod = { method = it },
-            )
-            NewJarMeasurementSection(
-                method = method,
-                vegWeight = vegWeight,
-                waterWeight = waterWeight,
-                salinity = salinity,
-                ambientTemp = ambientTemp,
-                targetDays = targetDays,
-                onVegChange = { vegWeight = it },
-                onWaterChange = { waterWeight = it },
-                onSalinityChange = { salinity = it },
-                onTempChange = { ambientTemp = it },
-                onDaysChange = { targetDays = it },
-            )
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = stringResource(R.string.new_jar_computed_salt, calc.saltGrams),
-                    style = TabularMetricStyle.copy(color = MaterialTheme.colorScheme.onPrimaryContainer),
-                    modifier = Modifier.padding(14.dp),
+        NewJarSheetBody(
+            name = name,
+            selectedType = selectedType,
+            method = method,
+            vegWeight = vegWeight,
+            waterWeight = waterWeight,
+            salinity = salinity,
+            ambientTemp = ambientTemp,
+            targetDays = targetDays,
+            computedSaltGrams = calc.saltGrams,
+            onNameChange = { name = it },
+            onSelectType = { type ->
+                selectedType = type
+                method = type.defaultMethod
+                salinity = type.defaultSalinityPercent
+                targetDays = type.defaultTargetDays.toString()
+            },
+            onSelectMethod = { method = it },
+            onVegChange = { vegWeight = it },
+            onWaterChange = { waterWeight = it },
+            onSalinityChange = { salinity = it },
+            onTempChange = { ambientTemp = it },
+            onDaysChange = { targetDays = it },
+            onSaveClick = {
+                onSave(
+                    BrineUiEvent.CreateJar(
+                        name = name.ifBlank { selectedType.displayName },
+                        fermentType = selectedType,
+                        method = method,
+                        vegWeightGrams = vegWeight.toDoubleOrNull() ?: 1000.0,
+                        waterWeightGrams = waterWeight.toDoubleOrNull() ?: 0.0,
+                        targetSalinityPercent = salinity,
+                        ambientTempC = ambientTemp.toDoubleOrNull() ?: defaultAmbientTempC,
+                        targetDays = targetDays.toIntOrNull() ?: 7,
+                    ),
                 )
-            }
-            Button(
-                onClick = {
-                    onSave(
-                        BrineUiEvent.CreateJar(
-                            name = name.ifBlank { selectedType.displayName },
-                            fermentType = selectedType,
-                            method = method,
-                            vegWeightGrams = vegWeight.toDoubleOrNull() ?: 1000.0,
-                            waterWeightGrams = waterWeight.toDoubleOrNull() ?: 0.0,
-                            targetSalinityPercent = salinity,
-                            ambientTempC = ambientTemp.toDoubleOrNull() ?: defaultAmbientTempC,
-                            targetDays = targetDays.toIntOrNull() ?: 7,
-                        ),
-                    )
-                },
-                modifier = Modifier.fillMaxWidth().testTag("new_jar_save_btn"),
-            ) {
-                Text(text = stringResource(R.string.new_jar_save))
-            }
-            Spacer(modifier = Modifier.height(16.dp))
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun NewJarSheetBody(
+    name: String,
+    selectedType: FermentType,
+    method: SaltingMethod,
+    vegWeight: String,
+    waterWeight: String,
+    salinity: Double,
+    ambientTemp: String,
+    targetDays: String,
+    computedSaltGrams: Double,
+    onNameChange: (String) -> Unit,
+    onSelectType: (FermentType) -> Unit,
+    onSelectMethod: (SaltingMethod) -> Unit,
+    onVegChange: (String) -> Unit,
+    onWaterChange: (String) -> Unit,
+    onSalinityChange: (Double) -> Unit,
+    onTempChange: (String) -> Unit,
+    onDaysChange: (String) -> Unit,
+    onSaveClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { testTagsAsResourceId = true }
+            .testTag("new_jar_sheet_root")
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(text = stringResource(R.string.new_jar_title), style = MaterialTheme.typography.headlineSmall)
+        OutlinedTextField(
+            value = name,
+            onValueChange = onNameChange,
+            label = { Text(stringResource(R.string.new_jar_name_label)) },
+            placeholder = { Text(stringResource(R.string.new_jar_name_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("new_jar_name_input"),
+        )
+        NewJarTypeMethodSection(
+            selectedType = selectedType,
+            method = method,
+            onSelectType = onSelectType,
+            onSelectMethod = onSelectMethod,
+        )
+        NewJarMeasurementSection(
+            method = method,
+            vegWeight = vegWeight,
+            waterWeight = waterWeight,
+            salinity = salinity,
+            ambientTemp = ambientTemp,
+            targetDays = targetDays,
+            onVegChange = onVegChange,
+            onWaterChange = onWaterChange,
+            onSalinityChange = onSalinityChange,
+            onTempChange = onTempChange,
+            onDaysChange = onDaysChange,
+        )
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = stringResource(R.string.new_jar_computed_salt, computedSaltGrams),
+                style = TabularMetricStyle.copy(color = MaterialTheme.colorScheme.onPrimaryContainer),
+                modifier = Modifier.padding(14.dp),
+            )
         }
+        Button(
+            onClick = onSaveClick,
+            modifier = Modifier.fillMaxWidth().testTag("new_jar_save_btn"),
+        ) { Text(text = stringResource(R.string.new_jar_save)) }
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
@@ -469,7 +511,11 @@ private fun NewJarTypeMethodSection(
             } else {
                 R.string.calc_method_dry
             }
-            FilterChip(selected = method == m, onClick = { onSelectMethod(m) }, label = { Text(stringResource(labelRes)) })
+            FilterChip(
+                selected = method == m,
+                onClick = { onSelectMethod(m) },
+                label = { Text(stringResource(labelRes)) },
+            )
         }
     }
 }

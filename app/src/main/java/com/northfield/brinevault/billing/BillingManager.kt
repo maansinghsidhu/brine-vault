@@ -119,7 +119,7 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
     override fun onPurchasesUpdated(billingResult: BillingResult, purchases: MutableList<Purchase>?) {
         when (billingResult.responseCode) {
             BillingClient.BillingResponseCode.OK -> {
-                purchases?.let { acknowledgeUnacked(it) }
+                purchases?.let { acknowledgePendingPurchases(billingClient, it) }
                 reconcilePurchases()
             }
             BillingClient.BillingResponseCode.USER_CANCELED -> {
@@ -168,7 +168,7 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
             .build()
         billingClient.queryPurchasesAsync(subsParams) { res, list ->
             if (res.responseCode == BillingClient.BillingResponseCode.OK) {
-                acknowledgeUnacked(list)
+                acknowledgePendingPurchases(billingClient, list)
                 lastSubsPairs = list.map { it.purchaseState to it.products }
                 refreshEntitlementFlag(userInitiated)
             }
@@ -178,21 +178,11 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
             .build()
         billingClient.queryPurchasesAsync(inAppParams) { res, list ->
             if (res.responseCode == BillingClient.BillingResponseCode.OK) {
-                acknowledgeUnacked(list)
+                acknowledgePendingPurchases(billingClient, list)
                 lastInAppPairs = list.map { it.purchaseState to it.products }
                 refreshEntitlementFlag(userInitiated)
             }
         }
-    }
-
-    private fun acknowledgeUnacked(purchases: List<Purchase>) {
-        purchases.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED && !it.isAcknowledged }
-            .forEach { purchase ->
-                val ackParams = AcknowledgePurchaseParams.newBuilder()
-                    .setPurchaseToken(purchase.purchaseToken)
-                    .build()
-                billingClient.acknowledgePurchase(ackParams) { }
-            }
     }
 
     private fun refreshEntitlementFlag(userInitiated: Boolean) {
@@ -211,4 +201,14 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
             )
         }
     }
+}
+
+private fun acknowledgePendingPurchases(client: BillingClient, purchases: List<Purchase>) {
+    purchases.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED && !it.isAcknowledged }
+        .forEach { purchase ->
+            val ackParams = AcknowledgePurchaseParams.newBuilder()
+                .setPurchaseToken(purchase.purchaseToken)
+                .build()
+            client.acknowledgePurchase(ackParams) { }
+        }
 }
