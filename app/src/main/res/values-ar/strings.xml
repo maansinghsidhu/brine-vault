@@ -123,7 +123,7 @@
     <string name="notif_channel_burp">تذكيرات تنفيس التخمير</string>
     <string name="notif_channel_burp_desc">تذكيرات تكيفية لإطلاق الغازات لمرطبان التخمير النشطة</string>
     <string name="notif_burp_title">حان وقت تنفيس %s</string>
-    <string name="notif_burp_body">اليوم %1$d · %%2$.1f ملح · إطلاق ضغط ثاني أكسيد الكربون بأمان</string>
+    <string name="notif_burp_body">اليوم %1$d · %2$.1f%% ملح · إطلاق ضغط ثاني أكسيد الكربون بأمان</string>
     <string name="notif_action_burp_done">تم التنفيس</string>
     <string name="widget_name">حالة تنفيس BrineVault</string>
     <string name="widget_description" formatted="false">يعرض المرطبان التالي المستحق للتنفيس، عدد الأيام، نسبة الملوحة (%%)، وإجراء تم التنفيس بنقرة واحدة</string>

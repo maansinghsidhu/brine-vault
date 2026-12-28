@@ -123,7 +123,7 @@
     <string name="notif_channel_burp">Fermentasyon Gaz Alma Hatırlatıcıları</string>
     <string name="notif_channel_burp_desc">Aktif fermentasyon kavanozları için uyarlanabilir gaz tahliye hatırlatıcıları</string>
     <string name="notif_burp_title">%s gaz alma vakti</string>
-    <string name="notif_burp_body">%1$d. Gün · %%2$.1f tuz · CO2 basıncını güvenli bir şekilde tahliye edin</string>
+    <string name="notif_burp_body">%1$d. Gün · %2$.1f%% tuz · CO2 basıncını güvenli bir şekilde tahliye edin</string>
     <string name="notif_action_burp_done">Gaz Alımı Tamam</string>
     <string name="widget_name">BrineVault Gaz Alma Durumu</string>
     <string name="widget_description" formatted="false">Gaz alımı gereken sonraki kavanozu, gün sayısını, tuzluluk oranını (%%) ve 1 dokunuşla Gaz Alımı Tamam eylemini gösterir</string>

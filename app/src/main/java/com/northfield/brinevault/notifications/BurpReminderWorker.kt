@@ -83,8 +83,11 @@ class BurpReminderWorker(
             )
             .build()
 
-        runCatching {
+        if (!hasNotificationPermission()) return
+        try {
             NotificationManagerCompat.from(applicationContext).notify(jar.id.hashCode(), notification)
+        } catch (_: SecurityException) {
+            // Permission may have been revoked between check and dispatch.
         }
     }
 
