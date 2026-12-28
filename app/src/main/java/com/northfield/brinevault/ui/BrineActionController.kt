@@ -300,9 +300,7 @@ private class BrineVaultCloudHandler(
             cloud.prefsStore.setDebugProPreview(enabled)
             cloud.billingManager.setDebugPreviewPro(enabled)
             if (enabled) {
-                state.modalState.update {
-                    it.copy(activeModal = ActiveModal.NONE, snackbarMessage = "Pro Preview enabled")
-                }
+                state.modalState.update { it.copy(activeModal = ActiveModal.NONE) }
             }
         }
     }
