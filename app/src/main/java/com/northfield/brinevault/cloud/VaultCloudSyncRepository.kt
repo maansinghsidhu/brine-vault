@@ -174,43 +174,50 @@ class VaultCloudSyncRepository(context: Context) {
             batch.set(phCol.document(log.id), phLogToMap(log), SetOptions.merge())
         }
         val prefsRef = userRoot.collection("preferences").document("app")
-        batch.set(
-            prefsRef,
-            mapOf("ambientTempDefaultC" to payload.ambientTempDefaultC, "updatedAtMillis" to System.currentTimeMillis()),
-            SetOptions.merge(),
+        val prefsData = mapOf(
+            "ambientTempDefaultC" to payload.ambientTempDefaultC,
+            "updatedAtMillis" to System.currentTimeMillis(),
         )
+        batch.set(prefsRef, prefsData, SetOptions.merge())
     }
 }
 
 private fun DocumentSnapshot.toRemoteJarIfNewer(localById: Map<String, FermentJarEntity>): FermentJarEntity? {
-    val id = getString("id")
+    val id = getString("id") ?: return null
     val remoteUpdated = getLong("updatedAtMillis") ?: 0L
-    val local = id?.let { localById[it] }
-    val shouldTakeRemote = id != null && (local == null || local.updatedAtMillis < remoteUpdated)
-    return if (!shouldTakeRemote) {
-        null
-    } else {
-        FermentJarEntity(
-            id = id!!,
-            name = getString("name") ?: "Ferment Jar",
-            fermentType = getString("fermentType") ?: "KIMCHI",
-            method = getString("method") ?: "DRY_MASH",
-            vegWeightGrams = getDouble("vegWeightGrams") ?: 500.0,
-            waterWeightGrams = getDouble("waterWeightGrams") ?: 0.0,
-            saltGrams = getDouble("saltGrams") ?: 12.5,
-            targetSalinityPercent = getDouble("targetSalinityPercent") ?: 2.5,
-            ambientTempC = getDouble("ambientTempC") ?: 21.0,
-            startedAtMillis = getLong("startedAtMillis") ?: System.currentTimeMillis(),
-            targetDays = (getLong("targetDays") ?: 7L).toInt(),
-            currentPh = getDouble("currentPh"),
-            lastBurpedAtMillis = getLong("lastBurpedAtMillis"),
-            nextBurpDueAtMillis = getLong("nextBurpDueAtMillis") ?: System.currentTimeMillis(),
-            burpCount = (getLong("burpCount") ?: 0L).toInt(),
-            isArchived = getBoolean("isArchived") ?: false,
-            updatedAtMillis = remoteUpdated,
-        )
-    }
+    val local = localById[id]
+    val isRemoteNewer = local == null || local.updatedAtMillis < remoteUpdated
+    return if (isRemoteNewer) buildJarFromDoc(id, remoteUpdated) else null
 }
+
+private fun DocumentSnapshot.buildJarFromDoc(id: String, remoteUpdated: Long): FermentJarEntity {
+    val now = System.currentTimeMillis()
+    return FermentJarEntity(
+        id = id,
+        name = strOr("name", "Ferment Jar"),
+        fermentType = strOr("fermentType", "KIMCHI"),
+        method = strOr("method", "DRY_MASH"),
+        vegWeightGrams = dblOr("vegWeightGrams", 500.0),
+        waterWeightGrams = dblOr("waterWeightGrams", 0.0),
+        saltGrams = dblOr("saltGrams", 12.5),
+        targetSalinityPercent = dblOr("targetSalinityPercent", 2.5),
+        ambientTempC = dblOr("ambientTempC", 21.0),
+        startedAtMillis = lngOr("startedAtMillis", now),
+        targetDays = lngOr("targetDays", 7L).toInt(),
+        currentPh = getDouble("currentPh"),
+        lastBurpedAtMillis = getLong("lastBurpedAtMillis"),
+        nextBurpDueAtMillis = lngOr("nextBurpDueAtMillis", now),
+        burpCount = lngOr("burpCount", 0L).toInt(),
+        isArchived = getBoolean("isArchived") ?: false,
+        updatedAtMillis = remoteUpdated,
+    )
+}
+
+private fun DocumentSnapshot.strOr(key: String, fallback: String): String = getString(key) ?: fallback
+
+private fun DocumentSnapshot.dblOr(key: String, fallback: Double): Double = getDouble(key) ?: fallback
+
+private fun DocumentSnapshot.lngOr(key: String, fallback: Long): Long = getLong(key) ?: fallback
 
 private fun jarToMap(jar: FermentJarEntity): Map<String, Any?> = mapOf(
     "id" to jar.id,

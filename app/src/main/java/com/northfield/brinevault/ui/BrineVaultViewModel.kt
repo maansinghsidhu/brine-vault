@@ -44,18 +44,20 @@ class BrineVaultViewModel @JvmOverloads constructor(
         onWidgetRefresh = { BrineVaultGlanceWidget.refreshAll(appContext) },
     )
     private val controller = BrineActionController(
-        appContext = appContext,
-        scope = viewModelScope,
-        repository = repository,
-        backupExporter = VaultBackupExporter(
-            context = appContext,
-            database = database,
-            onWidgetRefresh = { BrineVaultGlanceWidget.refreshAll(appContext) },
+        BrineServices(
+            appContext = appContext,
+            scope = viewModelScope,
+            repository = repository,
+            backupExporter = VaultBackupExporter(
+                context = appContext,
+                database = database,
+                onWidgetRefresh = { BrineVaultGlanceWidget.refreshAll(appContext) },
+            ),
+            prefsStore = prefsStore,
+            billingManager = billingManager,
+            aiAssistant = aiAssistant,
+            cloudSync = cloudSync,
         ),
-        prefsStore = prefsStore,
-        billingManager = billingManager,
-        aiAssistant = aiAssistant,
-        cloudSync = cloudSync,
     )
 
     private data class DataSlice(
