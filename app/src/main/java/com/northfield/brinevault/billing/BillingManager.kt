@@ -13,6 +13,7 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -106,14 +107,24 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
         val productParamsBuilder = BillingFlowParams.ProductDetailsParams.newBuilder()
             .setProductDetails(details)
         if (plan.isSubscription) {
-            details.subscriptionOfferDetails?.firstOrNull()?.offerToken?.let {
-                productParamsBuilder.setOfferToken(it)
+            val offerToken = details.subscriptionOfferDetails?.firstOrNull()?.offerToken
+            if (offerToken.isNullOrBlank()) {
+                _state.update { it.copy(statusMessage = "Subscription offer unavailable right now.") }
+                return
             }
+            productParamsBuilder.setOfferToken(offerToken)
         }
         val flowParams = BillingFlowParams.newBuilder()
             .setProductDetailsParamsList(listOf(productParamsBuilder.build()))
             .build()
-        billingClient.launchBillingFlow(activity, flowParams)
+        val result = billingClient.launchBillingFlow(activity, flowParams)
+        if (result.responseCode != BillingClient.BillingResponseCode.OK &&
+            result.responseCode != BillingClient.BillingResponseCode.USER_CANCELED
+        ) {
+            _state.update {
+                it.copy(statusMessage = "Unable to launch checkout: ${result.debugMessage.ifBlank { "error" }}")
+            }
+        }
     }
 
     override fun onPurchasesUpdated(billingResult: BillingResult, purchases: MutableList<Purchase>?) {
@@ -163,6 +174,7 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
     }
 
     private fun reconcilePurchases(userInitiated: Boolean = false) {
+        val remaining = AtomicInteger(2)
         val subsParams = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.SUBS)
             .build()
@@ -170,8 +182,8 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
             if (res.responseCode == BillingClient.BillingResponseCode.OK) {
                 acknowledgePendingPurchases(billingClient, list)
                 lastSubsPairs = list.map { it.purchaseState to it.products }
-                refreshEntitlementFlag(userInitiated)
             }
+            refreshEntitlementFlag(userInitiated && remaining.decrementAndGet() == 0)
         }
         val inAppParams = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.INAPP)
@@ -180,8 +192,8 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
             if (res.responseCode == BillingClient.BillingResponseCode.OK) {
                 acknowledgePendingPurchases(billingClient, list)
                 lastInAppPairs = list.map { it.purchaseState to it.products }
-                refreshEntitlementFlag(userInitiated)
             }
+            refreshEntitlementFlag(userInitiated && remaining.decrementAndGet() == 0)
         }
     }
 

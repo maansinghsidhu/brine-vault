@@ -1,0 +1,36 @@
+appId: com.northfield.brinevault
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: "empty_create_jar_btn"
+- tapOn:
+    id: "nav_calculator"
+- extendedWaitUntil:
+    visible:
+      id: "calc_veg_input"
+    timeout: 5000
+- tapOn:
+    id: "calc_veg_input"
+- eraseText: 10
+- inputText: "2000"
+- hideKeyboard
+- assertVisible: "50.0 g"
+- scrollUntilVisible:
+    element:
+      id: "calc_start_jar_btn"
+    direction: DOWN
+- tapOn:
+    id: "calc_start_jar_btn"
+- extendedWaitUntil:
+    visible:
+      id: "jar_detail_sheet_root"
+    timeout: 8000
+- assertVisible:
+    id: "jar_acidification_canvas"
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: "jar_card_0"
+    timeout: 8000
+- takeScreenshot: "flow01_jar_created"

@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -69,8 +70,8 @@ fun JarDetailBottomSheet(
     onEvent: (BrineUiEvent) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var showPhDialog by remember { mutableStateOf(false) }
-    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showPhDialog by rememberSaveable { mutableStateOf(false) }
+    var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
     val currentDay = BurpScheduleEngine.dayNumber(jar.startedAtMillis, System.currentTimeMillis())
     val fermentType = FermentType.entries.firstOrNull { it.name == jar.fermentType } ?: FermentType.KIMCHI
     val measuredByDay = phLogs.associate { it.dayNumber to it.phValue }
@@ -185,7 +186,7 @@ private fun JarSecondaryActions(
                     type = "text/plain"
                     putExtra(Intent.EXTRA_TEXT, buildShareLabel(jar, currentDay))
                 }
-                context.startActivity(Intent.createChooser(shareIntent, jar.name))
+                runCatching { context.startActivity(Intent.createChooser(shareIntent, jar.name)) }
             },
             modifier = Modifier.testTag("jar_detail_share_btn"),
         ) {
@@ -250,14 +251,15 @@ private fun LogPhDialog(
     onDismiss: () -> Unit,
     onSave: (Double, String) -> Unit,
 ) {
-    var phInput by remember { mutableStateOf("4.15") }
-    var notesInput by remember { mutableStateOf("") }
+    var phInput by rememberSaveable { mutableStateOf("4.15") }
+    var notesInput by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text(stringResource(R.string.ph_dialog_title)) },
         text = {
             Column(
-                modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("ph_dialog_root"),
+                modifier = Modifier.verticalScroll(rememberScrollState()).testTag("ph_dialog_root"),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OutlinedTextField(
@@ -297,9 +299,10 @@ private fun DeleteJarConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text(stringResource(R.string.jar_detail_delete_confirm_title)) },
         text = {
-            Column(modifier = Modifier.semantics { testTagsAsResourceId = true }) {
+            Column {
                 Text(stringResource(R.string.jar_detail_delete_confirm_body, jarName))
             }
         },

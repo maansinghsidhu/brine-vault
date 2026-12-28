@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.northfield.brinevault.R
@@ -172,7 +173,7 @@ private fun BrineTopHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
             Text(
                 text = stringResource(R.string.top_active_jars_badge, activeCount),
@@ -227,7 +228,7 @@ private fun BrineBottomNav(
                 selected = selected == dest,
                 onClick = { onSelect(dest) },
                 icon = { Icon(imageVector = iconAndTag.first, contentDescription = null) },
-                label = { Text(text = stringResource(labelRes), maxLines = 1) },
+                label = { Text(text = stringResource(labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.testTag(iconAndTag.second),
             )
         }

@@ -17,7 +17,9 @@ import com.northfield.brinevault.data.repository.FermentRepository
 import com.northfield.brinevault.data.repository.VaultBackupExporter
 import com.northfield.brinevault.domain.FermentType
 import com.northfield.brinevault.domain.SaltingMethod
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -307,8 +309,13 @@ private class BrineVaultCloudHandler(
 
     private fun launchExport(block: suspend () -> Pair<File, String>) {
         core.scope.launch {
-            val pair = withContext(Dispatchers.IO) { block() }
-            state.modalState.update { it.copy(pendingShareFile = pair) }
+            runCatching {
+                withContext(Dispatchers.IO) { block() }
+            }.onSuccess { pair ->
+                state.modalState.update { it.copy(pendingShareFile = pair) }
+            }.onFailure { err ->
+                state.modalState.update { it.copy(snackbarMessage = err.message ?: "Export failed") }
+            }
         }
     }
 
@@ -343,9 +350,11 @@ private class BrineVaultCloudHandler(
 
     private fun handleImportBackup(uri: Uri) {
         core.scope.launch {
-            val bytes = withContext(Dispatchers.IO) {
-                core.appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            }
+            val bytes = runCatching {
+                withContext(Dispatchers.IO) {
+                    core.appContext.contentResolver.openInputStream(uri)?.use { readBoundedBytes(it) }
+                }
+            }.getOrNull()
             if (bytes == null) {
                 state.modalState.update { it.copy(snackbarMessage = "Could not read selected backup file") }
                 return@launch
@@ -398,6 +407,21 @@ private class BrineVaultCloudHandler(
             }
         }
     }
+}
+
+private fun readBoundedBytes(stream: InputStream): ByteArray? {
+    val maxBytes = 2 * 1024 * 1024
+    val buffer = ByteArray(8192)
+    val out = ByteArrayOutputStream()
+    var total = 0
+    while (true) {
+        val read = stream.read(buffer)
+        if (read <= 0) break
+        total += read
+        if (total > maxBytes) return null
+        out.write(buffer, 0, read)
+    }
+    return out.toByteArray()
 }
 
 @Suppress("DEPRECATION")

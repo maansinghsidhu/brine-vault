@@ -46,9 +46,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -210,7 +209,7 @@ private fun JarCard(
             ) {
                 Icon(Icons.Outlined.Air, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(text = stringResource(R.string.jar_burp_now), maxLines = 1)
+                Text(text = stringResource(R.string.jar_burp_now), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -324,7 +323,7 @@ private fun EmptyJarsState(onEvent: (BrineUiEvent) -> Unit) {
 @Composable
 private fun FilteredEmptyState(onReset: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -346,14 +345,16 @@ fun NewJarBottomSheet(
     onDismiss: () -> Unit,
     onSave: (BrineUiEvent.CreateJar) -> Unit,
 ) {
-    var name by remember { mutableStateOf("") }
-    var selectedType by remember { mutableStateOf(FermentType.KIMCHI) }
-    var method by remember { mutableStateOf(SaltingMethod.DRY_MASH) }
-    var vegWeight by remember { mutableStateOf("1000") }
-    var waterWeight by remember { mutableStateOf("500") }
-    var salinity by remember { mutableDoubleStateOf(2.5) }
-    var ambientTemp by remember { mutableStateOf(defaultAmbientTempC.roundToInt().toString()) }
-    var targetDays by remember { mutableStateOf("7") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var selectedTypeName by rememberSaveable { mutableStateOf(FermentType.KIMCHI.name) }
+    var methodName by rememberSaveable { mutableStateOf(SaltingMethod.DRY_MASH.name) }
+    val selectedType = FermentType.entries.firstOrNull { it.name == selectedTypeName } ?: FermentType.KIMCHI
+    val method = SaltingMethod.entries.firstOrNull { it.name == methodName } ?: SaltingMethod.DRY_MASH
+    var vegWeight by rememberSaveable { mutableStateOf("1000") }
+    var waterWeight by rememberSaveable { mutableStateOf("500") }
+    var salinity by rememberSaveable { mutableStateOf(2.5) }
+    var ambientTemp by rememberSaveable { mutableStateOf(defaultAmbientTempC.roundToInt().toString()) }
+    var targetDays by rememberSaveable { mutableStateOf("7") }
 
     val calc = SalinityCalculator.calculate(
         method = method,
@@ -377,12 +378,12 @@ fun NewJarBottomSheet(
             computedSaltGrams = calc.saltGrams,
             onNameChange = { name = it },
             onSelectType = { type ->
-                selectedType = type
-                method = type.defaultMethod
+                selectedTypeName = type.name
+                methodName = type.defaultMethod.name
                 salinity = type.defaultSalinityPercent
                 targetDays = type.defaultTargetDays.toString()
             },
-            onSelectMethod = { method = it },
+            onSelectMethod = { methodName = it.name },
             onVegChange = { vegWeight = it },
             onWaterChange = { waterWeight = it },
             onSalinityChange = { salinity = it },

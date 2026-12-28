@@ -24,6 +24,8 @@ val JetBrainsMonoFamily = FontFamily(
 val TabularMetricStyle = TextStyle(
     fontFamily = JetBrainsMonoFamily,
     fontWeight = FontWeight.Bold,
+    fontSize = 13.sp,
+    lineHeight = 18.sp,
     fontFeatureSettings = "tnum",
 )
 
