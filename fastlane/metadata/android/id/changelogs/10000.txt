@@ -1,0 +1,1 @@
+Rilis perdana BrineVault: kalkulator salinitas submersi & dry-mash presisi, pengukur kombucha 1F/2F, kurva pH interaktif, pengingat burp adaptif dengan widget Glance, ekspor CSV/JSON, serta opsi Pro AI surface check & cloud sync.

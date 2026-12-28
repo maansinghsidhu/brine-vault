@@ -1,0 +1,15 @@
+BrineVault est un laboratoire de fermentation culinaire de précision conçu pour le kimchi, la choucroute, les sauces piquantes lacto-fermentées, les pickles, le tépache et le kombucha.
+
+FONCTIONNALITÉS PRINCIPALES (100% HORS LIGNE ET SANS PUBS)
+• Calculateur de Salinité de Saumure Précis : Prend en charge la saumure par immersion (masse de légumes + eau) et le salage à sec / purée (masse de légumes seule), ainsi que les corrections de dilution par équilibre lors du remplissage des bocaux.
+• Correcteur de Proportions Kombucha 1F & 2F : Calculez les pourcentages exacts de thé mère, de sucre, de thé en vrac et de sucre d'amorçage pour bouteilles.
+• Courbe Interactive de Remplissage et pH : Glissez à travers les jours de fermentation pour vérifier le seuil de sécurité pH <4.6, la zone stable <4.2 pH et la réduction quotidienne du CO2.
+• Planificateur Adaptatif de Dégagement et Widget : Les rappels WorkManager s'ajustent automatiquement des jours 1–5 à la réduction des jours 6–21+, avec des actions directes de rot effectué dans les notifications et le widget Glance.
+• Bibliothèque de Préréglages et Exports : Préréglages de salinité intégrés ainsi que l'exportation de journaux CSV (RFC-4180) et les sauvegardes JSON.
+
+BRINEVAULT PRO ( EN OPTION )
+• Assistant de Surface et Bandelettes pH par IA Gemini : Référence visuelle pour vérifier le voile de kahm vs moisissure et la couleur des bandelettes pH (purement informatif).
+• Synchronisation Cloud Multi-Appareil : Sauvegarde optionnelle par connexion Google entre appareils.
+• Fiches de Sécurité PDF Imprimables : Exportez les feuilles de salinité et courbes de pH de vos lots.
+
+Zéro publicité, zéro connexion obligatoire, prêt pour le mode hors ligne.

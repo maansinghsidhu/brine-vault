@@ -1,0 +1,1 @@
+Première version de BrineVault : calculateur de salinité par immersion et purée sèche, adaptateur kombucha 1F/2F, courbe de pH interactive, rappels adaptatifs de dégagement avec widget Glance, export CSV/JSON et option Pro avec IA et sync cloud.

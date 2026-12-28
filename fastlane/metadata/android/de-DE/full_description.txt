@@ -1,0 +1,15 @@
+BrineVault ist ein präzises kulinarisches Gärlabor, entwickelt für Kimchi, Sauerkraut, lakto-fermentierte scharfe Soße, Pickles, Tepache und Kombucha.
+
+HAUPTMERKMALE (100% OFFLINE & WERBEFREI)
+• Gewichtgenauer Salinitätsrechner: Unterstützt Tauchsalzlake (Gemüse + Wassermasse) und Trockensalzung / Maische (nur Gemüsemasse) sowie Gleichgewichts-Verdünnungskorrekturen beim Auffüllen von Gläsern.
+• Kombucha 1F & 2F Verhältnis-Skalierer: Berechne exakte Ansatztee-Prozentsätze, Zucker, losen Tee und Flaschengärungszucker.
+• Interaktive Glas-Füllstand- & pH-Säuerungskurve: Scrolle durch Gärtage, um das <4.6 pH-Sicherheitsziel, die regalstabile <4.2 pH-Zone und den täglichen CO2-Rückgang zu prüfen.
+• Adaptiver Entlüftungsplaner & Widget: WorkManager-Erinnerungen passen sich automatisch von den Tagen 1–5 bis zur Reduzierung an den Tagen 6–21+ an, mit 1-Tipp-Entlüftungsaktionen in Benachrichtigungen und dem Glance-Widget.
+• Voreinstellungsbibliothek & Exporte: Integrierte Salinitäts-Presets sowie RFC-4180 CSV-Protokollexport und JSON-Backups.
+
+BRINEVAULT PRO ( OPTIONAL )
+• Gemini KI-Oberflächen- & pH-Streifen-Assistent: Visuelle Referenzprüfung für Kahmhefe vs. Schimmel und pH-Streifenfarben (nur zu Informationszwecken).
+• Multidirektionale Cloud-Tresor-Synchronisation: Optionales Google-Anmelde-Backup über Geräte hinweg.
+• Druckbare PDF-Sicherheitsblätter: Exportiere Chargen-Salinitäts- und pH-Kurvenblätter.
+
+Keine Werbung, kein Zwanglogin, offline bereit.

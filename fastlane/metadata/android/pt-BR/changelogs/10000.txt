@@ -1,0 +1,1 @@
+Lançamento inicial do BrineVault: calculadora de salinidade por imersão e massa seca, escalador de kombucha 1F/2F, curva interativa de pH, lembretes adaptativos de respiro com widget Glance, exportação CSV/JSON e opção Pro com IA e sync na nuvem.

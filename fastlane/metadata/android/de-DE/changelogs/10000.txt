@@ -1,0 +1,1 @@
+Erste Veröffentlichung von BrineVault: Präziser Tauch- und Trocken-Salinitätsrechner, Kombucha 1F/2F-Skalierer, interaktive pH-Kurve, adaptive Entlüftungserinnerungen mit Glance-Widget, CSV/JSON-Export und optionale Pro-Funktionen mit KI und Cloud-Sync.
